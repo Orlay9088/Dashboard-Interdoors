@@ -479,10 +479,40 @@ button.is-loading {
     border-radius: 12px;
     box-shadow: 0 4px 14px rgba(50, 50, 50, 0.05);
     overflow: hidden;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.advisor-card:hover {
+    transform: translateY(-2px);
 }
 .advisor-card[open] {
-    border-color: var(--id-blue);
-    box-shadow: 0 6px 18px rgba(105, 133, 214, 0.16);
+    box-shadow: 0 8px 22px rgba(50, 50, 50, 0.14);
+}
+.advisor-card-gold,
+.advisor-card-gold[open] {
+    border-color: var(--id-yellow);
+}
+.advisor-card-silver,
+.advisor-card-silver[open] {
+    border-color: #9CA3AF;
+}
+.advisor-card-bronze,
+.advisor-card-bronze[open] {
+    border-color: var(--id-navy);
+}
+.advisor-card-gold .advisor-card-front {
+    background: linear-gradient(135deg, #FFF8D6 0%, #FFFFFF 65%);
+    border-left-color: var(--id-yellow);
+}
+.advisor-card-silver .advisor-card-front {
+    background: linear-gradient(135deg, #F1F3F6 0%, #FFFFFF 65%);
+    border-left-color: #9CA3AF;
+}
+.advisor-card-bronze .advisor-card-front {
+    background: linear-gradient(135deg, #EEF1FA 0%, #FFFFFF 65%);
+    border-left-color: var(--id-navy);
+}
+.advisor-card-standard .advisor-card-front {
+    background: linear-gradient(135deg, #F5F7FF 0%, #FFFFFF 65%);
 }
 .advisor-card-summary {
     list-style: none;
@@ -553,32 +583,33 @@ button.is-loading {
 }
 .advisor-card-back {
     padding: 12px 16px 16px;
-    border-top: 1px solid #eef0f3;
-    background: #fbfcff;
+    border-top: 1px solid rgba(255,255,255,0.14);
+    background: var(--id-navy);
+    color: #ffffff;
 }
 .advisor-card-back-title {
-    color: var(--id-navy);
+    color: var(--id-yellow);
     font-size: 0.76rem;
     font-weight: 800;
     margin-bottom: 8px;
 }
 .advisor-order {
     padding: 8px 0;
-    border-bottom: 1px solid #eef0f3;
+    border-bottom: 1px solid rgba(255,255,255,0.14);
 }
 .advisor-order-head {
-    color: var(--id-darkgray);
+    color: #ffffff;
     font-size: 0.73rem;
 }
 .advisor-order-value {
-    color: var(--id-teal);
+    color: var(--id-yellow);
     font-weight: 800;
     white-space: nowrap;
 }
 .advisor-order-meta {
     justify-content: flex-start;
     flex-wrap: wrap;
-    color: #6b7280;
+    color: #E5E7EB;
     font-size: 0.66rem;
     margin-top: 3px;
 }
@@ -588,12 +619,13 @@ button.is-loading {
     padding: 8px 10px;
     border: 0;
     border-radius: 7px;
-    background: var(--id-blue);
-    color: #ffffff;
+    background: var(--id-yellow);
+    color: var(--id-darkgray);
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
 }
 .advisor-download:hover {
-    background: var(--id-navy);
+    background: #ffffff;
+    color: var(--id-navy);
 }
