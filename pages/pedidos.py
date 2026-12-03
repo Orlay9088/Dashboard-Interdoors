@@ -362,10 +362,25 @@ def pagina_participacion(data):
     fig_lin.update_yaxes(automargin=True, autorange="reversed")
 
     children.append(dbc.Row([
-        dbc.Col(graph_png(figure=fig_canal, id="chart-canal-pie"), width=12, lg=4),
-        dbc.Col(graph_png(figure=fig_ase, id="chart-asesor-participacion"), width=12, lg=4),
-        dbc.Col(graph_png(figure=fig_lin), width=12, lg=4),
+        dbc.Col(graph_png(figure=fig_canal, id="chart-canal-pie"), width=12),
     ], className="mb-3 g-3"))
+
+    children.append(html.Div([
+        html.Div([
+            html.H6("Visualizaciones complementarias", className="fw-bold mb-1", style={
+                "color": NAVY, "fontSize": "0.85rem",
+            }),
+            html.P("Abre cada panel cuando necesites revisar el detalle.", className="text-muted small mb-2"),
+        ]),
+        html.Details([
+            html.Summary("Ranking de asesores", className="chart-summary"),
+            graph_png(figure=fig_ase, id="chart-asesor-participacion"),
+        ], className="chart-details"),
+        html.Details([
+            html.Summary("Ranking por líneas", className="chart-summary"),
+            graph_png(figure=fig_lin),
+        ], className="chart-details"),
+    ], className="secondary-chart-stack mb-3"))
 
     canal_table = dash_table.DataTable(
         columns=[{"name": "Canal", "id": "_canal"}, {"name": "Valor", "id": "Valor"}, {"name": "%", "id": "%"}],
