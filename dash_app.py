@@ -346,6 +346,16 @@ app.layout = html.Div([
             }
         ),
         html.Div([
+            html.Div([
+                html.Div([
+                    html.Span("INTERDOORS", className="app-header-brand"),
+                    html.Span("Creando Hogares", className="app-header-slogan"),
+                ]),
+                html.Div([
+                    html.Span("Dashboard comercial", className="app-header-context"),
+                    html.Span("Datos y análisis", className="app-header-meta"),
+                ], className="app-header-right"),
+            ], id="app-header", className="app-header"),
             html.Div(id="nav-bar"),
             html.Div(id="filter-bar", className="filter-toolbar", children=[
                 html.Div(id="canal-bar"),
