@@ -19,7 +19,10 @@ def graph_png(figure, className=None, style=None, id=None):
         })
     if id is not None:
         props["id"] = id
-    return dcc.Graph(**props)
+    return html.Div(
+        dcc.Graph(**props),
+        className="chart-panel",
+    )
 
 # ============================================================
 # INTERDOORS BRAND COLORS (Manual de Marca ID 2025)
