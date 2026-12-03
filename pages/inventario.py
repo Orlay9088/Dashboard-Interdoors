@@ -3,7 +3,7 @@ import dash_bootstrap_components as dbc
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
-from pages.components import section_title, kpi_card, fmt_p, fmt_pm, safe_int, fig_layout, NAVY, BLUE, GREEN, AMBER, RED, GRAY, DARKGRAY, GOLD, graph_png
+from pages.components import section_title, kpi_card, fmt_p, fmt_pm, safe_int, fig_layout, NAVY, BLUE, GREEN, AMBER, RED, GRAY, DARKGRAY, GOLD, graph_png, collapsible_graph
 
 
 def pagina_resumen_stock(data):
@@ -56,8 +56,8 @@ def pagina_resumen_stock(data):
     fig_bod.update_yaxes(automargin=True, tickfont=dict(size=10), autorange="reversed")
 
     children.append(dbc.Row([
-        dbc.Col(graph_png(figure=fig_prod), width=12, lg=6),
-        dbc.Col(graph_png(figure=fig_bod), width=12, lg=6),
+        dbc.Col(collapsible_graph("Inventario por producto", fig_prod, open=True), width=12, lg=6),
+        dbc.Col(collapsible_graph("Inventario por bodega", fig_bod, open=False), width=12, lg=6),
     ], className="mb-3 g-3"))
 
     bodegas_data = data.groupby("_bodega").agg(
@@ -141,8 +141,8 @@ def pagina_por_bodega(data):
     fig_refs.update_xaxes(tickangle=-45, tickfont=dict(size=8))
 
     children.append(dbc.Row([
-        dbc.Col(graph_png(figure=fig_barras), width=12, lg=6),
-        dbc.Col(graph_png(figure=fig_refs), width=12, lg=6),
+        dbc.Col(collapsible_graph("Valor por bodega", fig_barras, open=True), width=12, lg=6),
+        dbc.Col(collapsible_graph("Referencias por bodega", fig_refs, open=False), width=12, lg=6),
     ], className="mb-3 g-3"))
 
     table = dash_table.DataTable(
@@ -218,7 +218,7 @@ def pagina_criticos(data):
         fig_crit.update_xaxes(tickangle=-45, tickfont=dict(size=9))
         fig_crit.update_yaxes(title="$ millones", automargin=True)
 
-        children.append(dbc.Row([dbc.Col(graph_png(figure=fig_crit), width=12)], className="mb-3 g-3"))
+        children.append(dbc.Row([dbc.Col(collapsible_graph("Productos criticos", fig_crit, open=True), width=12)], className="mb-3 g-3"))
 
         criticos.append(html.H6("Alto Compromiso (>80%)", className="fw-bold", style={"color": RED, "fontSize": "0.85rem"}))
         criticos.append(dash_table.DataTable(
