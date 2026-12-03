@@ -24,6 +24,14 @@ def graph_png(figure, className=None, style=None, id=None):
         className="chart-panel",
     )
 
+
+def collapsible_graph(title, figure, open=True, style=None, id=None):
+    """Grafico con encabezado desplegable; abierto por defecto."""
+    return html.Details([
+        html.Summary(title, className="chart-summary"),
+        graph_png(figure=figure, style=style, id=id),
+    ], open=open, className="chart-details")
+
 # ============================================================
 # INTERDOORS BRAND COLORS (Manual de Marca ID 2025)
 # ============================================================
