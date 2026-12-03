@@ -38,6 +38,51 @@ body {
     border-radius: 10px;
 }
 
+.chart-panel {
+    width: 100%;
+    min-height: 360px;
+    padding: 10px 12px 4px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(50, 50, 50, 0.05);
+    overflow: hidden;
+}
+.chart-panel .js-plotly-plot,
+.chart-panel .plot-container,
+.chart-panel .svg-container {
+    width: 100% !important;
+}
+.chart-panel .modebar {
+    top: 4px !important;
+    right: 4px !important;
+}
+.content-area .row.g-3,
+.content-area .row.mb-3 {
+    align-items: stretch;
+    margin-bottom: 18px !important;
+}
+.content-area .row.g-3 > [class*="col-"],
+.content-area .row.mb-3 > [class*="col-"] {
+    display: flex;
+    flex-direction: column;
+}
+.content-area .row.g-3 > [class*="col-"] > *,
+.content-area .row.mb-3 > [class*="col-"] > * {
+    flex: 1 1 auto;
+}
+.content-area .dash-table-container {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 4px 14px rgba(50, 50, 50, 0.05);
+    padding: 10px;
+}
+.content-area hr {
+    border-color: #d7d9dd;
+    opacity: 0.65;
+    margin: 22px 0;
+}
+
 .app-header {
     display: flex;
     align-items: center;
@@ -104,6 +149,10 @@ body {
     }
     .app-header-right {
         align-items: flex-start;
+    }
+    .chart-panel {
+        min-height: 300px;
+        padding: 6px 6px 2px;
     }
     #sidebar {
         transform: translateX(-100%);
