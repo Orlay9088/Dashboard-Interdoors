@@ -516,6 +516,87 @@ def pagina_ranking(data):
     ], className="mb-4 g-3")
     children.append(kpi_row)
 
+    advisor_cards = []
+    for _, advisor_row in rank.iterrows():
+        advisor = str(advisor_row["_vendedor"])
+        advisor_data = data[data["_vendedor"].astype(str) == advisor].copy()
+        agg_kwargs = {"Valor": ("_valor", "sum")}
+        if "_fecha" in advisor_data.columns:
+            agg_kwargs["Fecha"] = ("_fecha", "min")
+        if "_canal" in advisor_data.columns:
+            agg_kwargs["Canal"] = ("_canal", "first")
+        if "_estado" in advisor_data.columns:
+            agg_kwargs["Estado"] = ("_estado", "first")
+        top_orders = (
+            advisor_data.groupby(["_documento", "_cliente"], dropna=False)
+            .agg(**agg_kwargs)
+            .reset_index()
+            .sort_values("Valor", ascending=False)
+            .head(3)
+        )
+
+        cumpl_text = f"{advisor_row['% Cumpl']:.1f}%" if advisor_row["Presupuesto"] > 0 and has_compr else "Sin meta"
+        cumpl_color = GREEN if advisor_row["% Cumpl"] >= 100 else AMBER if advisor_row["% Cumpl"] >= 70 else RED
+        front = html.Div([
+            html.Div([
+                html.Span(f"#{int(advisor_row['#'])}", className="advisor-rank-badge"),
+                html.Span("Abrir detalle", className="advisor-card-hint"),
+            ], className="advisor-card-top"),
+            html.H5(advisor, className="advisor-card-name"),
+            html.Div([
+                html.Div([html.Small("Valor total"), html.Strong(fmt_p(advisor_row["Valor"]))], className="advisor-card-metric advisor-card-metric-main"),
+                html.Div([html.Small("Participacion"), html.Strong(f"{advisor_row['% Part']:.1f}%")], className="advisor-card-metric"),
+            ], className="advisor-card-metrics"),
+            html.Div([
+                html.Span(f"{int(advisor_row['Pedidos']):,} pedidos"),
+                html.Span(f"{int(advisor_row['Clientes'])} clientes"),
+            ], className="advisor-card-meta"),
+            html.Div([
+                html.Span("Cumplimiento"),
+                html.Strong(cumpl_text, style={"color": cumpl_color}),
+            ], className="advisor-card-progress"),
+        ], className="advisor-card-front")
+
+        order_rows = []
+        for _, order in top_orders.iterrows():
+            fecha = ""
+            if "Fecha" in top_orders.columns:
+                fecha_value = pd.to_datetime(order["Fecha"], errors="coerce")
+                fecha = fecha_value.strftime("%d/%m/%Y") if pd.notna(fecha_value) else ""
+            order_rows.append(html.Div([
+                html.Div([
+                    html.Strong(str(order["_cliente"])[:32]),
+                    html.Span(fmt_p(order["Valor"]), className="advisor-order-value"),
+                ], className="advisor-order-head"),
+                html.Div([
+                    html.Span(f"Pedido: {order['_documento']}"),
+                    html.Span(fecha),
+                    html.Span(str(order.get("Canal", ""))),
+                ], className="advisor-order-meta"),
+            ], className="advisor-order"))
+
+        back = html.Div([
+            html.Div("3 mejores pedidos por valor", className="advisor-card-back-title"),
+            html.Div(order_rows) if order_rows else html.P("Sin pedidos disponibles.", className="text-muted small"),
+            html.Button(
+                "Descargar pedidos del asesor",
+                id={"type": "download-asesor-btn", "asesor": advisor},
+                className="advisor-download",
+            ),
+        ], className="advisor-card-back")
+        advisor_cards.append(html.Details([
+            html.Summary(front, className="advisor-card-summary"),
+            back,
+        ], className="advisor-card"))
+
+    children.append(html.Div([
+        html.Div([
+            html.H6("Detalle por asesor", className="fw-bold mb-1", style={"color": NAVY}),
+            html.P("Selecciona una tarjeta para ver sus tres pedidos de mayor valor.", className="text-muted small mb-2"),
+        ]),
+        html.Div(advisor_cards, className="advisor-card-grid"),
+    ], className="advisor-cards-section mb-4"))
+
     table_data = []
     for _, r in rank.iterrows():
         cumpl_pct = r["% Cumpl"]
