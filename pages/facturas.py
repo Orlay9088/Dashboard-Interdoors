@@ -146,8 +146,8 @@ def pagina_margenes(data):
     fig_vend.update_yaxes(automargin=True, tickfont=dict(size=10), autorange="reversed")
 
     children.append(dbc.Row([
-        dbc.Col(collapsible_graph("Margen por canal", fig_canal, open=True), width=12, lg=6),
-        dbc.Col(collapsible_graph("Margen por vendedor", fig_vend, open=False), width=12, lg=6),
+        dbc.Col(collapsible_graph("Margen por canal", fig_canal, open=True, accent=GREEN), width=12, lg=6),
+        dbc.Col(collapsible_graph("Margen por vendedor", fig_vend, open=False, accent=BLUE), width=12, lg=6),
     ], className="mb-3 g-3"))
 
     canal_table = dash_table.DataTable(
