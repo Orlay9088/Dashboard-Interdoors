@@ -329,6 +329,7 @@ app.layout = html.Div([
     dcc.Store(id="store-facturas-rango", data=[]),
     dcc.Store(id="store-bodega-filter", data="[]"),
     dcc.Store(id="store-clear-confirm", data=False),
+    dcc.Download(id="download-asesor"),
     dcc.ConfirmDialog(
         id="confirm-clear",
         message="Esto limpiará todos los datos locales y la nube.\n\n¿Continuar?",
@@ -753,6 +754,82 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
                          html.Div(str(e), style={"fontSize":"0.7rem", "color": RED}),
                          html.Div(traceback.format_exc().replace("\n","<br>"), style={"fontSize":"0.55rem","maxHeight":"200px","overflow":"auto","fontFamily":"monospace"})],
                         title="Error Critico en Dashboard", color="red", withCloseButton=True)
+
+
+# ===== EXPORTAR PEDIDOS DE UN ASESOR =====
+@callback(
+    Output("download-asesor", "data"),
+    Input({"type": "download-asesor-btn", "asesor": ALL}, "n_clicks"),
+    State("store-module", "data"),
+    State("store-filters", "data"),
+    State("store-pareto-canal", "data"),
+    State("store-bodega-filter", "data"),
+    prevent_initial_call=True,
+)
+def download_asesor_orders(n_clicks, module, filters, pareto_canal, bodega_filter):
+    triggered = dash.ctx.triggered_id
+    if not isinstance(triggered, dict) or triggered.get("type") != "download-asesor-btn":
+        return no_update
+    advisor = str(triggered.get("asesor") or "").strip()
+    if not advisor or str(module).strip().lower() != "pedidos":
+        return no_update
+
+    data = _load_cached("pedidos")
+    if data.empty:
+        return no_update
+    filters = _parse_filters(filters)
+    data = apply_filters(data, filters)
+    data = _apply_special_filters(data, "pedidos", "ranking", pareto_canal, bodega_filter)
+    data = data[data["_vendedor"].astype(str) == advisor].copy()
+    if data.empty:
+        return no_update
+
+    detail_columns = [
+        ("_fecha", "Fecha"), ("_documento", "Numero de pedido"),
+        ("_cliente", "Razon social"), ("_vendedor", "Asesor"),
+        ("_canal", "Canal"), ("_linea", "Linea"),
+        ("_referencia", "Referencia"), ("_estado", "Estado"),
+        ("_cantidad", "Cantidad solicitada"), ("_cantidad_pen", "Cantidad pendiente"),
+        ("_valor", "Valor pedido"), ("_valor_sec", "Valor comprometido"),
+    ]
+    detail_columns = [(field, label) for field, label in detail_columns if field in data.columns]
+    detail_export = data[[field for field, _ in detail_columns]].copy()
+    detail_export = detail_export.rename(columns=dict(detail_columns))
+
+    group_kwargs = {"Valor": ("_valor", "sum")}
+    if "_fecha" in data.columns:
+        group_kwargs["Fecha"] = ("_fecha", "min")
+    if "_canal" in data.columns:
+        group_kwargs["Canal"] = ("_canal", "first")
+    if "_estado" in data.columns:
+        group_kwargs["Estado"] = ("_estado", "first")
+    top_orders = (
+        data.groupby(["_documento", "_cliente"], dropna=False)
+        .agg(**group_kwargs)
+        .reset_index()
+        .sort_values("Valor", ascending=False)
+        .head(3)
+        .rename(columns={"_documento": "Numero de pedido", "_cliente": "Razon social"})
+    )
+
+    summary = pd.DataFrame([{
+        "Asesor": advisor,
+        "Pedidos": int(data["_documento"].nunique()),
+        "Clientes": int(data["_cliente"].nunique()),
+        "Valor total": float(data["_valor"].sum()),
+        "Valor comprometido": float(data["_valor_sec"].sum()) if "_valor_sec" in data.columns else 0,
+        "Filtros aplicados": ", ".join(f"{k}: {v}" for k, v in filters.items() if v),
+    }])
+
+    def write_xlsx(buffer):
+        with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+            summary.to_excel(writer, sheet_name="Resumen", index=False)
+            top_orders.to_excel(writer, sheet_name="Top 3 pedidos", index=False)
+            detail_export.to_excel(writer, sheet_name="Detalle pedidos", index=False)
+
+    import re
+    safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", advisor).strip("_")[:60] or "asesor"
+    return dcc.send_bytes(write_xlsx, f"pedidos_{safe_name}.xlsx")
 
 # ===== SINGLE ANALYSIS CALLBACK =====
 @callback(
