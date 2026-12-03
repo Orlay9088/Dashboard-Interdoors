@@ -65,8 +65,8 @@ def rgba(color, alpha):
 
 PLOTLY_TEMPLATE = dict(
     layout=dict(
-        paper_bgcolor="#F5F5F0", plot_bgcolor="#F5F5F0",
-        font=dict(family="Segoe UI, Arial, sans-serif", color=DARKGRAY, size=12),
+        paper_bgcolor="#F5F5F0", plot_bgcolor="#FFFFFF",
+        font=dict(family="Gilroy, Segoe UI, Arial, sans-serif", color=DARKGRAY, size=12),
         hoverlabel=dict(bgcolor=DARKGRAY, font_color="white", font_size=12),
         xaxis=dict(gridcolor="#e5e7eb", zeroline=False, showline=True, linecolor="#d1d5db",
                    automargin=True, tickfont=dict(size=10)),
@@ -80,7 +80,7 @@ def fig_layout(title="", height=400, **overrides):
     layout = {}
     layout.update(deepcopy(PLOTLY_TEMPLATE["layout"]))
     layout.update({
-        "title": dict(text=title, font=dict(size=14, color=DARKGRAY), x=0.02, y=0.97),
+        "title": dict(text=title, font=dict(size=15, color=DARKGRAY, family="Gilroy, Segoe UI, Arial, sans-serif"), x=0.02, y=0.97),
         "height": height, "margin": dict(t=40, b=50, l=80, r=40),
         "hovermode": "x unified", "autosize": True,
     })
@@ -90,15 +90,15 @@ def fig_layout(title="", height=400, **overrides):
 def section_title(title, sub=""):
     return html.Div([
         html.Div(style={
-            "width": "4px", "height": "24px", "backgroundColor": GOLD,
-            "borderRadius": "2px", "display": "inline-block",
-            "verticalAlign": "middle", "marginRight": "10px",
+            "width": "5px", "height": "34px", "backgroundColor": GOLD,
+            "borderRadius": "3px", "display": "inline-block",
+            "verticalAlign": "middle", "marginRight": "12px",
         }),
         html.Div([
-            html.H5(title, className="fw-bold m-0", style={"color": DARKGRAY, "display": "inline"}),
-            html.P(sub, className="small m-0 mt-1", style={"color": GRAY}) if sub else "",
+            html.H4(title, className="fw-bold m-0", style={"color": DARKGRAY, "display": "inline", "letterSpacing": "-0.02em"}),
+            html.P(sub, className="small m-0 mt-1", style={"color": GRAY, "fontSize": "0.78rem"}) if sub else "",
         ], style={"display": "inline-block", "verticalAlign": "middle"}),
-    ], className="mb-4")
+    ], className="section-title mb-4")
 
 def kpi_card(label, value, sub="", color=None, icon=None, delta=None):
     if color is None:
@@ -120,24 +120,25 @@ def kpi_card(label, value, sub="", color=None, icon=None, delta=None):
         })
     return html.Div([
         html.Div(style={
-            "height": "3px", "background": color,
-            "borderRadius": "3px 3px 0 0", "marginBottom": "12px",
+            "height": "4px", "background": color,
+            "borderRadius": "4px 4px 0 0", "marginBottom": "14px",
         }),
         html.Div([
-            html.Span(icon, style={"fontSize": "1.1rem", "marginRight": "6px"}),
+            html.Span(icon, style={"fontSize": "1rem", "marginRight": "7px", "color": color}),
             html.Span(label, style={"fontSize": "0.7rem", "textTransform": "uppercase",
-                                     "color": GRAY, "fontWeight": "600", "letterSpacing": "0.5px"}),
+                                     "color": GRAY, "fontWeight": "700", "letterSpacing": "0.7px"}),
         ], className="mb-2"),
         html.Div([
-            html.Span(value, style={"fontSize": "1.6rem", "fontWeight": "bold",
+            html.Span(value, style={"fontSize": "1.7rem", "fontWeight": "800",
                                      "color": color, "lineHeight": "1.2"}),
             delta_html,
         ]),
         html.Div(sub, style={"fontSize": "0.7rem", "color": SLATE, "marginTop": "4px"}) if sub else "",
     ], style={
-        "background": "white", "borderRadius": "8px",
-        "padding": "14px 16px 16px 16px",
-        "boxShadow": "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)",
+        "background": "white", "borderRadius": "10px",
+        "padding": "16px 18px 18px 18px",
+        "border": "1px solid #E5E7EB",
+        "boxShadow": "0 4px 14px rgba(50, 50, 50, 0.06)",
         "height": "100%", "transition": "box-shadow 0.2s",
     })
 
@@ -315,3 +316,4 @@ def kahoot_podium(rank_df):
             "padding": "8px 0 4px 0",
         }),
     ], style={"margin": "12px 0 24px 0"})
+
