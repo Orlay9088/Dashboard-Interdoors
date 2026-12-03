@@ -6,7 +6,7 @@ import pandas as pd
 import numpy as np
 from pages.components import (
     section_title, kpi_card, fmt_p, fmt_pm, fig_layout,
-    NAVY, BLUE, AMBER, GREEN, RED, GRAY, DARKGRAY, GOLD, NAVYBLUE, kahoot_podium, apply_filters, graph_png,
+    NAVY, BLUE, AMBER, GREEN, RED, GRAY, DARKGRAY, GOLD, NAVYBLUE, kahoot_podium, apply_filters, graph_png, collapsible_graph,
 )
 
 
@@ -275,7 +275,7 @@ def pagina_resumen(data):
     )
 
     children.append(dbc.Row([
-        dbc.Col(graph_png(figure=fig_evol), width=12, lg=6),
+        dbc.Col(collapsible_graph("Evolucion mensual", fig_evol, open=True), width=12, lg=6),
         dbc.Col(html.Div([
             html.H6("Indicadores Clave", className="fw-bold", style={"color": NAVY}),
             html.Ul([
@@ -284,7 +284,7 @@ def pagina_resumen(data):
                 html.Li(f"Cumplimiento general: {cumpl_val:.1f}%"),
             ], className="small"),
             html.Hr(),
-            graph_png(figure=fig_asesores, style={"height": "300px"}),
+            collapsible_graph("Top 10 asesores", fig_asesores, open=False, style={"height": "300px"}),
         ]), width=12, lg=6),
     ], className="mb-3 g-3"))
 
@@ -362,7 +362,7 @@ def pagina_participacion(data):
     fig_lin.update_yaxes(automargin=True, autorange="reversed")
 
     children.append(dbc.Row([
-        dbc.Col(graph_png(figure=fig_canal, id="chart-canal-pie"), width=12),
+        dbc.Col(collapsible_graph("Distribucion por canal", fig_canal, open=True, id="chart-canal-pie"), width=12),
     ], className="mb-3 g-3"))
 
     children.append(html.Div([
@@ -459,7 +459,7 @@ def pagina_pareto(data):
 
     children = [section_title("Pareto de Clientes", "Analisis de concentracion")]
     children.append(dbc.Row([
-        dbc.Col(graph_png(figure=fig, style={"height": "460px"}), width=12, lg=8),
+        dbc.Col(collapsible_graph("Pareto de clientes", fig, open=True, style={"height": "460px"}), width=12, lg=8),
         dbc.Col(top10, width=12, lg=4),
     ], className="mb-3 g-3"))
     children.append(table)
@@ -603,7 +603,7 @@ def pagina_ranking(data):
         margin=dict(t=40, b=20, l=20, r=50)))
     fig.update_xaxes(title="$ millones", showgrid=True, gridcolor="#e2e8f0")
     fig.update_yaxes(automargin=True, tickfont=dict(size=10), autorange="reversed")
-    children.append(dbc.Row([dbc.Col(graph_png(figure=fig, id="chart-ranking-asesores"), width=12)], className="mb-3 g-3"))
+    children.append(dbc.Row([dbc.Col(collapsible_graph("Ranking de asesores", fig, open=True, id="chart-ranking-asesores"), width=12)], className="mb-3 g-3"))
 
     children.append(html.Hr())
     return children
@@ -647,7 +647,7 @@ def pagina_embudo(data):
     fig.update_layout(**fig_layout("Pipeline de Pedidos (millones $)", height=420,
         margin=dict(t=45, b=20, l=80, r=40)))
 
-    children.append(dbc.Row([dbc.Col(graph_png(figure=fig), width=12)], className="mb-3 g-3"))
+    children.append(dbc.Row([dbc.Col(collapsible_graph("Embudo de pedidos", fig, open=True), width=12)], className="mb-3 g-3"))
 
     funnel_table = dash_table.DataTable(
         columns=[{"name": "Estado", "id": "_estado"}, {"name": "Valor", "id": "Valor"},
@@ -733,7 +733,7 @@ def pagina_heatmap(data):
     fig.update_yaxes(tickfont=dict(size=9, family="Segoe UI"), automargin=True)
     fig.add_hline(y=len(y_labels) - 1.5, line=dict(color=DARKGRAY, width=2, dash="dot"))
 
-    children.append(dbc.Row([dbc.Col(graph_png(figure=fig, id="chart-heatmap"), width=12)], className="mb-3 g-3"))
+    children.append(dbc.Row([dbc.Col(collapsible_graph("Heatmap de rendimiento", fig, open=True, id="chart-heatmap"), width=12)], className="mb-3 g-3"))
 
     top_asesores = (
         heat.groupby("_vendedor")["_valor"].sum().sort_values(ascending=False)
@@ -860,7 +860,7 @@ def pagina_proyeccion(data):
     fig.update_xaxes(tickangle=-45, tickfont=dict(size=9))
     fig.update_yaxes(title="$ millones", automargin=True)
 
-    children.append(dbc.Row([dbc.Col(graph_png(figure=fig), width=12)], className="mb-3 g-3"))
+    children.append(dbc.Row([dbc.Col(collapsible_graph("Proyeccion de cierre", fig, open=True), width=12)], className="mb-3 g-3"))
 
     evol_table = dash_table.DataTable(
         columns=[{"name": "Mes", "id": "Mes"}, {"name": "Valor", "id": "Valor"},
