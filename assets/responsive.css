@@ -38,7 +38,73 @@ body {
     border-radius: 10px;
 }
 
+.app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 18px;
+    padding: 14px 18px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-top: 4px solid var(--id-yellow);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(50, 50, 50, 0.05);
+}
+.app-header-brand {
+    display: block;
+    color: var(--id-darkgray);
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+}
+.app-header-slogan {
+    display: block;
+    color: var(--id-yellow);
+    font-size: 0.7rem;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+}
+.app-header-right {
+    display: flex;
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 2px;
+}
+.app-header-context {
+    color: var(--id-navy);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+.app-header-meta {
+    color: #6b7280;
+    font-size: 0.7rem;
+}
+#nav-bar {
+    margin-bottom: 14px;
+    padding: 4px 0;
+}
+#nav-bar > div > span {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+#nav-bar .nav-btn {
+    border-radius: 8px !important;
+    padding: 7px 13px !important;
+    font-size: 0.76rem !important;
+}
+
 @media (max-width: 768px) {
+    .app-header {
+        align-items: flex-start;
+        flex-direction: column;
+        margin-top: 46px;
+    }
+    .app-header-right {
+        align-items: flex-start;
+    }
     #sidebar {
         transform: translateX(-100%);
     }
@@ -208,6 +274,7 @@ body {
 /* ===== SIDEBAR COMPACT — tamaños y menos separación ===== */
 #sidebar {
     padding: 0.8rem 0.9rem !important;
+    background: var(--id-darkgray) !important;
 }
 #sidebar > div:first-child > div:last-child {
     margin-bottom: 10px !important;
