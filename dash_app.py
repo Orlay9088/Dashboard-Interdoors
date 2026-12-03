@@ -381,6 +381,13 @@ app.layout = html.Div([
             dcc.Loading(
                 html.Div(id="page-content"),
                 type="circle", color=BLUE,
+                delay_show=120,
+                delay_hide=80,
+                overlay_style={
+                    "visibility": "visible",
+                    "backgroundColor": "rgba(245, 245, 240, 0.94)",
+                    "opacity": "0.98",
+                },
             ),
         ]),
         html.Hr(style={"margin": "16px 0"}),
@@ -413,6 +420,7 @@ def render_nav_bar(module, page):
     module = str(module).strip().lower()
     if module not in MODULES:
         module = list(MODULES.keys())[0]
+    page = str(page or "").strip().lower()
     mod_info = MODULES[module]
     if page not in mod_info["pages"]:
         page = list(mod_info["pages"].keys())[0]
@@ -678,6 +686,7 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
         module = str(module).strip().lower()
         if module not in MODULES:
             module = list(MODULES.keys())[0]
+        page = str(page or "").strip().lower()
         mod_info = MODULES[module]
         if page not in mod_info["pages"]:
             page = list(mod_info["pages"].keys())[0]
@@ -1206,14 +1215,12 @@ def verify_model(n, api_key, model):
     prevent_initial_call=True,
 )
 def navigate_buttons(n_clicks, current_page):
-    import json
     ctx = dash.ctx
-    if not ctx.triggered:
+    triggered = ctx.triggered_id
+    if not isinstance(triggered, dict):
         return no_update, no_update
-    triggered = ctx.triggered[0]["prop_id"]
-    obj = json.loads(triggered.rsplit(".n_clicks", 1)[0])
-    page = obj["page"]
-    if page == current_page:
+    page = str(triggered.get("page") or "").strip().lower()
+    if not page or page == str(current_page or "").strip().lower():
         return no_update, no_update
     return page, ""
 
@@ -1244,13 +1251,15 @@ def select_pareto_canal(n_clicks, current):
     prevent_initial_call=True,
 )
 def home_navigate_module(n_clicks):
-    import json
     ctx = dash.ctx
-    if not ctx.triggered or not n_clicks or all(nc is None for nc in n_clicks):
+    triggered = ctx.triggered_id
+    if not isinstance(triggered, dict):
         return no_update, no_update
-    triggered = ctx.triggered[0]["prop_id"]
-    obj = json.loads(triggered.rsplit(".n_clicks", 1)[0])
-    return obj.get("mod", "pedidos"), obj.get("page", "resumen")
+    module = str(triggered.get("mod") or "pedidos").strip().lower()
+    page = str(triggered.get("page") or "resumen").strip().lower()
+    if module not in MODULES or page not in MODULES[module]["pages"]:
+        return no_update, no_update
+    return module, page
 
 
 # ===== CROSS-FILTERING: Click en gráfico → actualizar store-filters =====
