@@ -1,3 +1,43 @@
+:root {
+    --id-black: #000000;
+    --id-yellow: #F3C615;
+    --id-darkgray: #323232;
+    --id-navy: #323955;
+    --id-blue: #6985D6;
+    --id-teal: #0C8E82;
+    --id-coral: #E9614B;
+    --id-surface: #F5F5F0;
+}
+
+html, body {
+    font-family: "Gilroy", "Segoe UI", Arial, sans-serif;
+    color: var(--id-darkgray);
+    background: var(--id-surface);
+}
+
+body {
+    letter-spacing: 0.005em;
+}
+
+.section-title h4,
+.section-title h5,
+#sidebar .fw-bold,
+.nav-btn {
+    font-family: "Gilroy", "Segoe UI", Arial, sans-serif;
+}
+
+.section-title {
+    padding: 4px 0 2px;
+}
+
+.section-title + .row {
+    margin-top: 2px;
+}
+
+.content-area .dash-table-container {
+    border-radius: 10px;
+}
+
 @media (max-width: 768px) {
     #sidebar {
         transform: translateX(-100%);
@@ -39,10 +79,11 @@
     gap: 10px 18px;
     margin: 0 0 16px;
     padding: 12px 14px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-left: 4px solid var(--id-yellow);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(50, 50, 50, 0.05);
 }
 .filter-group,
 #canal-bar,
@@ -55,7 +96,7 @@
     min-height: 34px;
 }
 .filter-label {
-    color: #475569;
+    color: var(--id-darkgray);
     font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.01em;
@@ -82,13 +123,13 @@
     transition: background-color .18s, border-color .18s, color .18s, transform .18s;
 }
 .filter-btn:hover {
-    border-color: #2563eb;
-    color: #1d4ed8;
+    border-color: var(--id-blue);
+    color: var(--id-navy);
     transform: translateY(-1px);
 }
 .filter-btn.active {
-    border-color: #2563eb;
-    background: #2563eb;
+    border-color: var(--id-navy);
+    background: var(--id-navy);
     color: #fff;
     box-shadow: 0 2px 5px rgba(37, 99, 235, .2);
 }
@@ -102,11 +143,11 @@
     transition: background-color .18s, border-color .18s, color .18s, box-shadow .18s;
 }
 .nav-btn:hover {
-    border-color: #1d4ed8;
-    box-shadow: 0 2px 6px rgba(37, 99, 235, .2);
+    border-color: var(--id-blue);
+    box-shadow: 0 2px 6px rgba(105, 133, 214, .22);
 }
 .nav-btn.active {
-    box-shadow: 0 2px 8px rgba(37, 99, 235, .35);
+    box-shadow: 0 2px 8px rgba(105, 133, 214, .35);
 }
 /* ===== HOME-NAV (Ir al modulo) ===== */
 .home-nav {
@@ -257,3 +298,4 @@ button.is-loading {
     opacity: 1;
     transform: translateY(0);
 }
+
