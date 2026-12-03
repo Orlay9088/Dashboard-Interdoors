@@ -25,10 +25,15 @@ def graph_png(figure, className=None, style=None, id=None):
     )
 
 
-def collapsible_graph(title, figure, open=True, style=None, id=None):
-    """Grafico con encabezado desplegable; abierto por defecto."""
+def collapsible_graph(title, figure, open=True, style=None, id=None, accent="#6985D6"):
+    """Grafico con encabezado desplegable y color identificador."""
+    summary_style = {
+        "borderLeft": f"4px solid {accent}",
+        "color": accent,
+        "paddingLeft": "12px",
+    }
     return html.Details([
-        html.Summary(title, className="chart-summary"),
+        html.Summary(title, className="chart-summary", style=summary_style),
         graph_png(figure=figure, style=style, id=id),
     ], open=open, className="chart-details")
 
