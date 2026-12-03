@@ -3,7 +3,7 @@ import dash_bootstrap_components as dbc
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
-from pages.components import section_title, kpi_card, fmt_p, fmt_pm, safe_int, fig_layout, NAVY, BLUE, GREEN, AMBER, RED, GRAY, DARKGRAY, GOLD, graph_png
+from pages.components import section_title, kpi_card, fmt_p, fmt_pm, safe_int, fig_layout, NAVY, BLUE, GREEN, AMBER, RED, GRAY, DARKGRAY, GOLD, graph_png, collapsible_graph
 
 
 def pagina_resumen_ventas(data):
@@ -68,8 +68,8 @@ def pagina_resumen_ventas(data):
     fig_vend.update_yaxes(automargin=True, tickfont=dict(size=10), autorange="reversed")
 
     children.append(dbc.Row([
-        dbc.Col(graph_png(figure=fig_evol), width=12, lg=6),
-        dbc.Col(graph_png(figure=fig_vend), width=12, lg=6),
+        dbc.Col(collapsible_graph("Evolucion de ventas", fig_evol, open=True), width=12, lg=6),
+        dbc.Col(collapsible_graph("Ventas por vendedor", fig_vend, open=False), width=12, lg=6),
     ], className="mb-3 g-3"))
 
     evol_table = dash_table.DataTable(
@@ -146,8 +146,8 @@ def pagina_margenes(data):
     fig_vend.update_yaxes(automargin=True, tickfont=dict(size=10), autorange="reversed")
 
     children.append(dbc.Row([
-        dbc.Col(graph_png(figure=fig_canal), width=12, lg=6),
-        dbc.Col(graph_png(figure=fig_vend), width=12, lg=6),
+        dbc.Col(collapsible_graph("Margen por canal", fig_canal, open=True), width=12, lg=6),
+        dbc.Col(collapsible_graph("Margen por vendedor", fig_vend, open=False), width=12, lg=6),
     ], className="mb-3 g-3"))
 
     canal_table = dash_table.DataTable(
@@ -222,8 +222,8 @@ def pagina_mix_producto(data):
     fig_bar.update_yaxes(automargin=True, tickfont=dict(size=10), autorange="reversed")
 
     children.append(dbc.Row([
-        dbc.Col(graph_png(figure=fig_treemap), width=12, lg=6),
-        dbc.Col(graph_png(figure=fig_bar), width=12, lg=6),
+        dbc.Col(collapsible_graph("Mix de producto", fig_treemap, open=True), width=12, lg=6),
+        dbc.Col(collapsible_graph("Valor por grupo", fig_bar, open=False), width=12, lg=6),
     ], className="mb-3 g-3"))
 
     mix_table = dash_table.DataTable(
@@ -289,7 +289,7 @@ def pagina_precio_promedio(data):
     fig.update_xaxes(tickangle=-45, tickfont=dict(size=9))
     fig.update_yaxes(title="$ pesos", automargin=True)
 
-    children.append(dbc.Row([dbc.Col(graph_png(figure=fig), width=12)], className="mb-3 g-3"))
+    children.append(dbc.Row([dbc.Col(collapsible_graph("Precio promedio", fig, open=True), width=12)], className="mb-3 g-3"))
 
     precio_table = dash_table.DataTable(
         columns=[{"name": "Linea", "id": "_linea"}, {"name": "Valor", "id": "Valor"},
