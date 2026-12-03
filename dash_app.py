@@ -25,7 +25,7 @@ from firebase_config import try_load, try_save, get_metadata, load_local, clear_
 from analysis import generar_analisis, generar_con_gemini, generar_con_opencode
 from pages.pedidos import (
     pagina_home, pagina_resumen, pagina_participacion, pagina_pareto,
-    pagina_ranking, pagina_embudo, pagina_heatmap, pagina_proyeccion,
+    pagina_ranking, pagina_embudo, pagina_heatmap, pagina_proyeccion, pagina_detalle,
 )
 from pages.facturas import (
     pagina_resumen_ventas, pagina_margenes, pagina_mix_producto, pagina_precio_promedio,
@@ -180,7 +180,7 @@ MODULES = {
         "home": "Home",
         "resumen": "Resumen", "participacion": "Participacion",
         "pareto": "Pareto", "ranking": "Ranking", "embudo": "Embudo",
-        "heatmap": "Heatmap", "proyeccion": "Proyeccion",
+        "heatmap": "Heatmap", "proyeccion": "Proyeccion", "detalle": "Detalle",
     }},
     "facturas": {"label": "FACTURACION", "color": GREEN, "pages": {
         "resumen_ventas": "Resumen", "margenes": "Margenes",
@@ -695,7 +695,8 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
 
         page_funcs = {
             "pedidos": {"home":pagina_home, "resumen":pagina_resumen,"participacion":pagina_participacion,"pareto":pagina_pareto,
-                        "ranking":pagina_ranking,"embudo":pagina_embudo,"heatmap":pagina_heatmap,"proyeccion":pagina_proyeccion},
+                        "ranking":pagina_ranking,"embudo":pagina_embudo,"heatmap":pagina_heatmap,"proyeccion":pagina_proyeccion,
+                        "detalle":pagina_detalle},
             "facturas": {"resumen_ventas":pagina_resumen_ventas,"margenes":pagina_margenes,
                          "mix_producto":pagina_mix_producto,"precio_promedio":pagina_precio_promedio},
             "inventario": {"resumen_stock":pagina_resumen_stock,"por_bodega":pagina_por_bodega,"criticos":pagina_criticos},
@@ -1346,3 +1347,4 @@ def check_stale_periodic(_n):
     except Exception:
         pass
     return styles
+
