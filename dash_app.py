@@ -759,16 +759,20 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
 # ===== EXPORTAR PEDIDOS DE UN ASESOR =====
 @callback(
     Output("download-asesor", "data"),
-    Input({"type": "download-asesor-btn", "asesor": ALL}, "n_clicks"),
+    Input({"type": "download-asesor-btn", "asesor": ALL}, "n_clicks_timestamp"),
     State("store-module", "data"),
     State("store-filters", "data"),
     State("store-pareto-canal", "data"),
     State("store-bodega-filter", "data"),
     prevent_initial_call=True,
 )
-def download_asesor_orders(n_clicks, module, filters, pareto_canal, bodega_filter):
+def download_asesor_orders(click_timestamps, module, filters, pareto_canal, bodega_filter):
     triggered = dash.ctx.triggered_id
-    if not isinstance(triggered, dict) or triggered.get("type") != "download-asesor-btn":
+    triggered_value = dash.ctx.triggered[0].get("value") if dash.ctx.triggered else None
+    if (not isinstance(triggered, dict)
+            or triggered.get("type") != "download-asesor-btn"
+            or not isinstance(triggered_value, (int, float))
+            or triggered_value <= 0):
         return no_update
     advisor = str(triggered.get("asesor") or "").strip()
     if not advisor or str(module).strip().lower() != "pedidos":
