@@ -142,6 +142,58 @@ def _home_block(title, color, kpis, is_empty):
                "borderLeft": f"5px solid {color}", "boxShadow": "0 1px 3px rgba(0,0,0,0.05)"})
 
 
+def _detalle_pedidos_table(data):
+    """Tabla de detalle reutilizable en la vista independiente de pedidos."""
+    detail_columns = [
+        ("_fecha", "Fecha"), ("_documento", "Documento"),
+        ("_cliente", "Cliente"), ("_vendedor", "Asesor"),
+        ("_canal", "Canal"), ("_linea", "Linea"),
+        ("_estado", "Estado"), ("_cantidad", "Cantidad"),
+        ("_cantidad_pen", "Cant. pendiente"), ("_valor", "Valor"),
+        ("_valor_sec", "Comprometido"),
+    ]
+    detail_columns = [(field, label) for field, label in detail_columns if field in data.columns]
+    detail_data = data.copy()
+    if "_fecha" in detail_data.columns:
+        detail_data["_fecha"] = pd.to_datetime(detail_data["_fecha"], errors="coerce").dt.strftime("%Y-%m-%d").fillna("")
+    for field in ("_documento", "_cliente", "_vendedor", "_canal", "_linea", "_estado"):
+        if field in detail_data.columns:
+            detail_data[field] = detail_data[field].fillna("").astype(str)
+    return dash_table.DataTable(
+        id="pedidos-detail-table",
+        columns=[{"name": label, "id": field, "type": "numeric" if field in {
+            "_cantidad", "_cantidad_pen", "_valor", "_valor_sec"
+        } else "text"} for field, label in detail_columns],
+        data=detail_data[[field for field, _ in detail_columns]].to_dict("records"),
+        filter_action="native", sort_action="native", page_action="native",
+        page_size=20, export_format="xlsx", export_headers="display",
+        fixed_rows={"headers": True},
+        style_table={"overflowX": "auto", "maxHeight": "calc(100vh - 300px)", "overflowY": "auto"},
+        style_cell={"textAlign": "left", "padding": "7px 9px", "fontSize": "0.74rem", "fontFamily": "Gilroy, Segoe UI, Arial, sans-serif", "minWidth": "110px", "maxWidth": "260px", "whiteSpace": "normal"},
+        style_header={"fontWeight": "bold", "backgroundColor": DARKGRAY, "color": "white", "border": "none"},
+        style_data_conditional=[
+            {"if": {"column_id": "_valor"}, "textAlign": "right"},
+            {"if": {"column_id": "_valor_sec"}, "textAlign": "right"},
+            {"if": {"column_id": "_cantidad"}, "textAlign": "right"},
+            {"if": {"column_id": "_cantidad_pen"}, "textAlign": "right"},
+        ],
+    )
+
+
+def pagina_detalle(data):
+    """Vista amplia para buscar, filtrar y exportar pedidos individuales."""
+    return [
+        section_title("Detalle de Pedidos", "Consulta individual con filtros, ordenamiento y exportacion"),
+        html.Div([
+            html.Div([
+                html.Strong(f"{len(data):,}"), html.Span(" registros visibles con los filtros actuales", className="text-muted small"),
+            ]),
+            html.P("Filtra directamente en los encabezados de la tabla o exporta el resultado a Excel.", className="text-muted small mb-0"),
+        ], style={"background": "white", "borderLeft": f"4px solid {BLUE}", "borderRadius": "10px", "padding": "12px 16px", "marginBottom": "16px", "boxShadow": "0 3px 12px rgba(50,50,50,0.05)"}),
+        _detalle_pedidos_table(data),
+    ]
+
+
 def pagina_resumen(data):
     vp = data["_valor"].sum()
     vc = data["_valor_sec"].sum()
@@ -222,47 +274,6 @@ def pagina_resumen(data):
         page_size=12,
     )
 
-    # Detalle navegable de pedidos: conserva los datos numericos para
-    # ordenar y exportar correctamente, y deja la tabla pivot/heatmap intacta.
-    detail_columns = [
-        ("_fecha", "Fecha"), ("_documento", "Documento"),
-        ("_cliente", "Cliente"), ("_vendedor", "Asesor"),
-        ("_canal", "Canal"), ("_linea", "Linea"),
-        ("_estado", "Estado"), ("_cantidad", "Cantidad"),
-        ("_cantidad_pen", "Cant. pendiente"), ("_valor", "Valor"),
-        ("_valor_sec", "Comprometido"),
-    ]
-    detail_columns = [(field, label) for field, label in detail_columns if field in data.columns]
-    detail_data = data.copy()
-    if "_fecha" in detail_data.columns:
-        detail_data["_fecha"] = pd.to_datetime(detail_data["_fecha"], errors="coerce").dt.strftime("%Y-%m-%d").fillna("")
-    for field in ("_documento", "_cliente", "_vendedor", "_canal", "_linea", "_estado"):
-        if field in detail_data.columns:
-            detail_data[field] = detail_data[field].fillna("").astype(str)
-    detail_table = dash_table.DataTable(
-        id="pedidos-detail-table",
-        columns=[{"name": label, "id": field, "type": "numeric" if field in {
-            "_cantidad", "_cantidad_pen", "_valor", "_valor_sec"
-        } else "text"} for field, label in detail_columns],
-        data=detail_data[[field for field, _ in detail_columns]].to_dict("records"),
-        filter_action="native",
-        sort_action="native",
-        page_action="native",
-        page_size=15,
-        export_format="xlsx",
-        export_headers="display",
-        fixed_rows={"headers": True},
-        style_table={"overflowX": "auto", "maxHeight": "620px", "overflowY": "auto"},
-        style_cell={"textAlign": "left", "padding": "6px 8px", "fontSize": "0.72rem", "fontFamily": "Segoe UI, Arial, sans-serif", "minWidth": "110px", "maxWidth": "260px", "whiteSpace": "normal"},
-        style_header={"fontWeight": "bold", "backgroundColor": DARKGRAY, "color": "white", "border": "none"},
-        style_data_conditional=[
-            {"if": {"column_id": "_valor"}, "textAlign": "right"},
-            {"if": {"column_id": "_valor_sec"}, "textAlign": "right"},
-            {"if": {"column_id": "_cantidad"}, "textAlign": "right"},
-            {"if": {"column_id": "_cantidad_pen"}, "textAlign": "right"},
-        ],
-    )
-
     children.append(dbc.Row([
         dbc.Col(graph_png(figure=fig_evol), width=12, lg=6),
         dbc.Col(html.Div([
@@ -283,16 +294,6 @@ def pagina_resumen(data):
             "fontSize": "0.85rem", "padding": "6px 0",
         }),
         html.Div(evol_table, style={"marginTop": "8px", "marginBottom": "8px"}),
-    ], open=False))
-    children.append(html.Details([
-        html.Summary("   Ver detalle de pedidos", style={
-            "cursor": "pointer", "color": NAVY, "fontWeight": "600",
-            "fontSize": "0.85rem", "padding": "6px 0",
-        }),
-        html.Div([
-            html.P("Usa los filtros de cada columna, ordena los resultados o exporta la vista a Excel.", className="small text-muted", style={"marginTop": "8px"}),
-            detail_table,
-        ], style={"marginTop": "8px", "marginBottom": "8px"}),
     ], open=False))
     children.append(html.Hr())
 
