@@ -457,3 +457,12 @@ button.is-loading {
     border-radius: 0;
     box-shadow: none;
 }
+
+/* Cada desplegable conserva su propia altura al abrirse o cerrarse. */
+.content-area .row.g-3 > [class*="col-"] > .chart-details,
+.content-area .row.mb-3 > [class*="col-"] > .chart-details {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    width: 100%;
+    height: fit-content;
+}
