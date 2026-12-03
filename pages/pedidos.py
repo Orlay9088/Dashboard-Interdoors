@@ -575,6 +575,9 @@ def pagina_ranking(data):
                 ], className="advisor-order-meta"),
             ], className="advisor-order"))
 
+        rank_number = int(advisor_row["#"])
+        rank_class = "advisor-card-gold" if rank_number == 1 else "advisor-card-silver" if rank_number == 2 else "advisor-card-bronze" if rank_number == 3 else "advisor-card-standard"
+
         back = html.Div([
             html.Div("3 mejores pedidos por valor", className="advisor-card-back-title"),
             html.Div(order_rows) if order_rows else html.P("Sin pedidos disponibles.", className="text-muted small"),
@@ -587,7 +590,7 @@ def pagina_ranking(data):
         advisor_cards.append(html.Details([
             html.Summary(front, className="advisor-card-summary"),
             back,
-        ], className="advisor-card"))
+        ], className=f"advisor-card {rank_class}"))
 
     children.append(html.Div([
         html.Div([
