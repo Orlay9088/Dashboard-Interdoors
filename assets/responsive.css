@@ -355,7 +355,8 @@ body {
 
 .period-filter-help,
 .period-range-status {
-    color: var(--id-gray);
+    color: var(--id-darkgray);
+    opacity: 0.72;
     font-size: 0.68rem;
     line-height: 1.35;
 }
