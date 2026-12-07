@@ -285,8 +285,8 @@ body {
 
 .filter-primary-row > #canal-bar,
 .filter-primary-row > #resumen-filter-bar,
-.filter-primary-row > #resumen-date-group,
-.filter-primary-row > #facturas-time-bar,
+.filter-primary-row > #global-date-group,
+.filter-primary-row > #global-date-group,
 .primary-filter-control {
     flex: 1 1 220px;
     min-width: 190px;
@@ -297,15 +297,15 @@ body {
 }
 
 .filter-primary-row > #resumen-filter-bar,
-.filter-primary-row > #resumen-date-group,
-.filter-primary-row > #facturas-time-bar {
+.filter-primary-row > #global-date-group,
+.filter-primary-row > #global-date-group {
     align-items: flex-end;
 }
 
 .filter-group,
 #canal-bar,
 #resumen-filter-bar,
-#facturas-time-bar,
+#global-date-group,
 #bodega-bar {
     display: inline-flex;
     align-items: center;
@@ -327,6 +327,91 @@ body {
     letter-spacing: 0.01em;
     white-space: nowrap;
 }
+
+.period-filter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 300px;
+    padding: 10px 12px;
+    background: #fbfcff;
+    border: 1px solid rgba(105, 133, 214, 0.24);
+    border-radius: 10px;
+}
+
+.period-filter-copy {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.period-filter-title {
+    color: var(--id-navy);
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.period-filter-help,
+.period-range-status {
+    color: var(--id-gray);
+    font-size: 0.68rem;
+    line-height: 1.35;
+}
+
+.period-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.period-preset,
+.period-clear {
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 7px !important;
+    color: var(--id-navy) !important;
+    background: #ffffff !important;
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.period-clear {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.period-control-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.period-input-wrap {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.period-input-wrap .DateRangePicker {
+    display: block;
+}
+
+.period-filter .DateInput_input {
+    width: 112px;
+}
+
+.period-filter .DateRangePickerInput {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+}
+
 
 .filter-buttons {
     display: inline-flex;
@@ -355,6 +440,8 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
     .filter-btn:hover,
+    .period-preset:hover,
+    .period-clear:hover,
     .nav-btn:hover {
         border-color: var(--id-blue);
         color: var(--id-navy);
@@ -513,8 +600,8 @@ body {
 
     .filter-primary-row > #canal-bar,
     .filter-primary-row > #resumen-filter-bar,
-    .filter-primary-row > #resumen-date-group,
-    .filter-primary-row > #facturas-time-bar,
+    .filter-primary-row > #global-date-group,
+    .filter-primary-row > #global-date-group,
     .primary-filter-control {
         width: 100%;
         min-width: 0;
@@ -522,14 +609,33 @@ body {
 
     .filter-primary-row > #canal-bar,
     .filter-primary-row > #resumen-filter-bar,
-    .filter-primary-row > #resumen-date-group,
-    .filter-primary-row > #facturas-time-bar {
+    .filter-primary-row > #global-date-group,
+    .filter-primary-row > #global-date-group {
         align-items: stretch;
         flex-direction: column;
     }
 
     .filter-buttons {
         width: 100%;
+    }
+
+    .period-filter {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .period-control-row {
+        align-items: stretch;
+    }
+
+    .period-input-wrap {
+        width: 100%;
+        flex-basis: 100%;
+    }
+
+    .period-filter .DateRangePickerInput {
+        width: 100%;
+        justify-content: space-between;
     }
 }
 
@@ -567,6 +673,8 @@ body {
 
 /* ===== ACCESSIBLE INTERACTION STATES ===== */
 .filter-btn:focus-visible,
+.period-preset:focus-visible,
+.period-clear:focus-visible,
 .nav-btn:focus-visible,
 .filter-action-primary:focus-visible,
 .filter-action-secondary:focus-visible,
@@ -578,6 +686,8 @@ body {
 }
 
 .filter-btn:active,
+.period-preset:active,
+.period-clear:active,
 .nav-btn:active,
 .filter-action-primary:active,
 .filter-action-secondary:active,
@@ -602,6 +712,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
     .filter-btn,
+    .period-preset,
+    .period-clear,
     .nav-btn,
     .filter-action-primary,
     .filter-action-secondary,
