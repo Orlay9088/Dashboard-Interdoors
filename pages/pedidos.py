@@ -242,7 +242,7 @@ def pagina_resumen(data):
         line=dict(width=3, color=GREEN), marker=dict(size=6, color=GREEN)))
     fig_evol.update_layout(**fig_layout("Evolucion Mensual (millones $)", height=380))
     fig_evol.update_layout(legend=dict(orientation="h", y=1.1, x=0.7))
-    fig_evol.update_xaxes(tickangle=-45, tickfont=dict(size=9), dtick="M1")
+    fig_evol.update_xaxes(type="category", tickangle=0, tickfont=dict(size=10))
 
     top_asesores = data.groupby("_vendedor").agg(
         Valor=("_valor", "sum"),
