@@ -17,7 +17,18 @@ def procesar(df):
         df[c] = df[c].astype(str).str.strip().replace("nan", "").replace("None", "")
 
     if "_fecha" in df.columns:
-        df["_fecha"] = pd.to_datetime(df["_fecha"], errors="coerce")
+        raw_fecha = df["_fecha"]
+        numeric_fecha = pd.to_numeric(raw_fecha, errors="coerce")
+        fechas = pd.to_datetime(raw_fecha, errors="coerce", dayfirst=True)
+        excel_mask = numeric_fecha.notna() & numeric_fecha.between(1, 60000)
+        if excel_mask.any():
+            fechas.loc[excel_mask] = pd.to_datetime(
+                numeric_fecha.loc[excel_mask],
+                unit="D",
+                origin="1899-12-30",
+                errors="coerce",
+            )
+        df["_fecha"] = fechas
 
     for c in NUMERIC_FIELDS:
         if c in df.columns:
