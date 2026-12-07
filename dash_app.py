@@ -65,9 +65,7 @@ def _load_cached(module):
             try:
                 cloud_df = load_from_firestore(module)
                 if cloud_df is not None and not cloud_df.empty:
-                    save_local(cloud_df, module)
-                    previous_file = get_last_files().get(module, "")
-                    save_upload_meta(module, previous_file or "Firestore", len(cloud_df))
+                    # load_from_firestore ya persiste el parquet y su metadata real.
                     df = cloud_df
             except Exception:
                 # La vista seguirá funcionando y mostrará el estado sin datos.
@@ -159,18 +157,18 @@ def _build_filter_banner(filters, pareto_canal, bodega_filter):
     chips = []
     for label, value, btn_id in active:
         chips.append(html.Span([
-            html.Span(f"{label}: ", style={"fontWeight": "bold", "color": "#334155"}),
-            html.Span(value, style={"color": "#1d4ed8"}),
+            html.Span(f"{label}: ", style={"fontWeight": "bold", "color": NAVY}),
+            html.Span(value, style={"color": BLUE}),
             html.Button("×", id=btn_id,
                         style={
                             "background": "none", "border": "none", "cursor": "pointer",
-                            "color": "#64748b", "fontSize": "1rem", "fontWeight": "bold",
+                            "color": GRAY, "fontSize": "1rem", "fontWeight": "bold",
                             "padding": "0 6px", "marginLeft": "6px", "lineHeight": "1",
                         },
                         title=f"Quitar filtro de {label}"),
         ], style={
             "display": "inline-flex", "alignItems": "center",
-            "background": "#eff6ff", "border": "1px solid #bfdbfe",
+            "background": "rgba(105, 133, 214, 0.10)", "border": f"1px solid {BLUE}",
             "borderRadius": "999px", "padding": "3px 6px 3px 12px",
             "marginRight": "8px", "fontSize": "0.78rem",
         }))
@@ -180,7 +178,7 @@ def _build_filter_banner(filters, pareto_canal, bodega_filter):
         style={
             "display": "flex", "flexWrap": "wrap", "alignItems": "center",
             "gap": "4px", "marginBottom": "12px", "padding": "8px 12px",
-            "background": "#f0f9ff", "border": "1px solid #bae6fd",
+            "background": "rgba(105, 133, 214, 0.08)", "border": f"1px solid {BLUE}",
             "borderRadius": "10px",
         },
     )
