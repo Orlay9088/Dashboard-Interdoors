@@ -342,7 +342,7 @@ def build_sidebar():
                 "borderRadius": "8px",
                 "padding": "12px 14px",
                 "marginBottom": "10px",
-                "transition": "all 0.3s",
+                "transition": "background-color 180ms ease, border-color 180ms ease, opacity 180ms ease",
                 "opacity": "0.6",
             },
         ))
@@ -411,7 +411,15 @@ def build_sidebar():
     html.Hr(style={"borderColor": "rgba(255,255,255,0.15)"}),
     html.Div(id="sidebar-info", className="small", style={"color": "#94a3b8"}),
 ])
-    return html.Div(children, id="sidebar", style=SIDEBAR_STYLE)
+    tools_panel = html.Details([
+        html.Summary([
+            html.Span("Archivos y herramientas"),
+            html.Span("Abrir", className="sidebar-tools-hint"),
+        ], className="sidebar-tools-summary"),
+        html.Div(children[4:-1], className="sidebar-tools-body"),
+    ], className="sidebar-tools")
+    return html.Div(children[:4] + [children[-1], tools_panel],
+                    id="sidebar", style=SIDEBAR_STYLE)
 
 
 app.layout = html.Div([
@@ -435,7 +443,7 @@ app.layout = html.Div([
     dcc.Interval(id="stale-interval", interval=60 * 60 * 1000, n_intervals=0),
     build_sidebar(),
     html.Div([
-        html.Button("☰", id="sidebar-toggle",
+        html.Button("☰", id="sidebar-toggle", **{"aria-label": "Abrir menú de módulos"},
             style={
                 "display": "none", "position": "fixed", "top": "10px", "left": "10px",
                 "zIndex": 1100, "background": DARKGRAY, "color": "white", "border": "none",
@@ -446,12 +454,13 @@ app.layout = html.Div([
         html.Div([
             html.Div([
                 html.Div([
+                    html.Div(id="app-view-context", children="Pedidos", className="app-header-context"),
+                    html.H1(id="app-view-title", children="Resumen", className="app-view-title"),
+                    html.Div("Explora los datos con los filtros de la vista.", className="app-header-meta"),
+                ], className="app-header-main"),
+                html.Div([
                     html.Span("INTERDOORS", className="app-header-brand"),
                     html.Span("Creando Hogares", className="app-header-slogan"),
-                ]),
-                html.Div([
-                    html.Span("Dashboard comercial", className="app-header-context"),
-                    html.Span("Datos y análisis", className="app-header-meta"),
                 ], className="app-header-right"),
             ], id="app-header", className="app-header"),
             html.Div(id="nav-bar"),
@@ -459,8 +468,8 @@ app.layout = html.Div([
                      **{"aria-label": "Filtros de análisis"}, children=[
                 html.Div([
                     html.Div([
-                        html.Div("Filtros de análisis", className="filter-toolbar-kicker"),
-                        html.Div("Selecciona periodo, canal y responsable para enfocar la revisión.", className="filter-toolbar-title"),
+                        html.H2("Filtros de análisis", className="filter-toolbar-heading-title"),
+                        html.Div("Selecciona el periodo y después ajusta canal o asesor.", className="filter-toolbar-title"),
                     ], className="filter-toolbar-heading"),
                     html.Div([
                         html.Div(id="filter-count", className="filter-count",
@@ -581,6 +590,8 @@ app.layout = html.Div([
 # ===== NAV BAR CALLBACK =====
 @callback(
     Output("nav-bar", "children"),
+    Output("app-view-context", "children"),
+    Output("app-view-title", "children"),
     Input("store-module", "data"),
     Input("store-page", "data"),
 )
@@ -599,18 +610,16 @@ def render_nav_bar(module, page):
             plabel,
             id={"type": "nav-btn", "page": pk},
             className="nav-btn" + (" active" if active else ""),
-            style={
-                "backgroundColor": BLUE if active else "white",
-                "color": "white" if active else GRAY,
-                "border": f"1px solid {BLUE}", "fontSize": "0.78rem",
-                "padding": "6px 14px", "borderRadius": "6px",
-                "marginRight": "6px", "marginBottom": "4px",
-                "cursor": "pointer", "fontWeight": "600",
-            }
+            **{"aria-current": "page" if active else None},
         ))
-    return html.Div([
-        html.Span(buttons, style={"display": "flex", "flexWrap": "wrap", "gap": "6px"}),
-    ])
+    module_label = {"pedidos": "Pedidos", "facturas": "Facturación",
+                    "inventario": "Inventario"}[module]
+    page_label = mod_info["pages"][page]
+    return (
+        html.Nav(buttons, className="page-tabs", **{"aria-label": "Vistas del módulo"}),
+        module_label,
+        page_label,
+    )
 
 # ===== CANAL FILTER CALLBACK (PEDIDOS + FACTURAS) =====
 @callback(
@@ -1318,7 +1327,7 @@ def highlight_active_module(module):
         "borderRadius": "8px",
         "padding": "12px 14px",
         "marginBottom": "10px",
-        "transition": "all 0.3s",
+        "transition": "background-color 180ms ease, border-color 180ms ease, opacity 180ms ease",
     }
     styles = {}
     texts = {}
@@ -1332,8 +1341,8 @@ def highlight_active_module(module):
                 **BASE,
                 "backgroundColor": f"rgba(255,255,255,0.15)",
                 "border": f"1px solid {color}",
-                "borderLeft": f"8px solid {color}",
-                "boxShadow": f"0 0 20px {color}44, inset 0 0 30px {color}10",
+                "borderLeft": f"4px solid {color}",
+                "boxShadow": "none",
                 "opacity": "1",
             }
             texts[f"mod-text-{key}"] = {
