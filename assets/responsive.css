@@ -1510,3 +1510,20 @@ button.is-loading {
         width: 100%;
     }
 }
+
+/* El selector de canal conserva su scroll dentro del ancho disponible. */
+#canal-bar > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+#canal-bar .filter-buttons {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+}
