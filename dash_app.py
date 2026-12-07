@@ -431,35 +431,52 @@ app.layout = html.Div([
             ], id="app-header", className="app-header"),
             html.Div(id="nav-bar"),
             html.Div(id="filter-bar", className="filter-toolbar", children=[
-                html.Div(id="canal-bar"),
-                html.Div(id="resumen-filter-bar"),
                 html.Div([
-                    html.Span("Periodo:", className="filter-label"),
-                    dcc.DatePickerRange(
-                        id="resumen-date-range",
-                        display_format="DD/MM/YYYY",
-                        clearable=True,
-                    ),
-                ], id="resumen-date-group", className="filter-group", style={"display": "none"}),
-                html.Div(id="facturas-time-bar", children=[
-                    html.Span("Periodo:", className="filter-label"),
-                    dcc.DatePickerRange(
-                        id="facturas-date-range",
-                        display_format="DD/MM/YYYY",
-                        clearable=True,
-                    ),
-                ], style={"display": "none"}),
-                html.Div(id="bodega-bar"),
-                html.Details([
-                    html.Summary("Mas filtros", className="filter-advanced-summary"),
                     html.Div([
-                        html.Div([
-                            html.Label("Asesor", className="advanced-filter-label"),
-                            dcc.Dropdown(id="global-filter-asesor",
-                                         options=[{"label": "Todos", "value": "Todos"}],
-                                         value="Todos", clearable=False,
-                                         className="advanced-filter-dropdown"),
-                        ], className="advanced-filter-control"),
+                        html.Div("FILTROS DE ANÁLISIS", className="filter-toolbar-kicker"),
+                        html.Div("Define el alcance de la información que quieres revisar.", className="filter-toolbar-title"),
+                    ], className="filter-toolbar-heading"),
+                    html.Div([
+                        html.Div(id="filter-count", className="filter-count"),
+                        dbc.Button("Aplicar filtros", id="btn-apply-global-filters",
+                                   color="primary", size="sm", className="filter-action-primary"),
+                        dbc.Button("Limpiar filtros", id="btn-reset-global-filters",
+                                   color="light", size="sm", className="filter-action-secondary"),
+                    ], className="filter-toolbar-actions"),
+                ], className="filter-toolbar-header"),
+                html.Div([
+                    html.Div(id="canal-bar"),
+                    html.Div(id="resumen-filter-bar"),
+                    html.Div([
+                        html.Span("Periodo", className="filter-label"),
+                        dcc.DatePickerRange(
+                            id="resumen-date-range",
+                            display_format="DD/MM/YYYY",
+                            clearable=True,
+                        ),
+                    ], id="resumen-date-group", className="filter-group", style={"display": "none"}),
+                    html.Div(id="facturas-time-bar", children=[
+                        html.Span("Periodo", className="filter-label"),
+                        dcc.DatePickerRange(
+                            id="facturas-date-range",
+                            display_format="DD/MM/YYYY",
+                            clearable=True,
+                        ),
+                    ], style={"display": "none"}),
+                    html.Div([
+                        html.Span("Asesor", className="filter-label"),
+                        dcc.Dropdown(
+                            id="global-filter-asesor",
+                            options=[{"label": "Todos", "value": "Todos"}],
+                            value="Todos",
+                            clearable=False,
+                            className="advanced-filter-dropdown",
+                        ),
+                    ], id="primary-filter-asesor", className="filter-group primary-filter-control"),
+                ], className="filter-primary-row"),
+                html.Details([
+                    html.Summary("Más filtros", className="filter-advanced-summary"),
+                    html.Div([
                         html.Div([
                             html.Label("Estado", className="advanced-filter-label"),
                             dcc.Dropdown(id="global-filter-estado",
@@ -468,28 +485,22 @@ app.layout = html.Div([
                                          className="advanced-filter-dropdown"),
                         ], className="advanced-filter-control"),
                         html.Div([
-                            html.Label("Linea", className="advanced-filter-label"),
+                            html.Label("Línea", className="advanced-filter-label"),
                             dcc.Dropdown(id="global-filter-linea",
                                          options=[{"label": "Todos", "value": "Todos"}],
                                          value="Todos", clearable=False,
                                          className="advanced-filter-dropdown"),
                         ], className="advanced-filter-control"),
                         html.Div([
-                            html.Label("Sublinea", className="advanced-filter-label"),
+                            html.Label("Sublínea", className="advanced-filter-label"),
                             dcc.Dropdown(id="global-filter-sublinea",
                                          options=[{"label": "Todos", "value": "Todos"}],
                                          value="Todos", clearable=False,
                                          className="advanced-filter-dropdown"),
                         ], className="advanced-filter-control"),
-                        html.Div([
-                            dbc.Button("Aplicar filtros", id="btn-apply-global-filters",
-                                       color="primary", size="sm", className="me-2"),
-                            dbc.Button("Restablecer todo", id="btn-reset-global-filters",
-                                       color="light", size="sm"),
-                        ], className="advanced-filter-actions"),
+                        html.Div(id="bodega-bar", className="advanced-filter-bodega"),
                     ], className="advanced-filter-grid"),
                 ], className="filter-details"),
-                html.Div(id="filter-count", className="filter-count"),
             ]),
             dcc.Loading(
                 html.Div(id="page-content"),
@@ -566,7 +577,9 @@ def render_nav_bar(module, page):
     Input("store-refresh", "data"),
 )
 def render_canal_bar(module, page, pareto_canal, _refresh):
-    if str(module).strip().lower() not in ("pedidos", "facturas"):
+    module = str(module).strip().lower()
+    page = str(page).strip().lower()
+    if module not in ("pedidos", "facturas") or (module == "pedidos" and page == "resumen"):
         return None
     df = _load_cached(str(module).strip().lower())
     if df.empty:
@@ -638,7 +651,7 @@ def render_resumen_filter_bar(module, page, _refresh, _clear, pareto_canal):
 def sync_resumen_dates(module, page, _refresh, _clear, _canal, filters_json):
     hidden = ({"display": "none"}, no_update, no_update, no_update, no_update)
     none4 = (no_update, no_update, no_update, no_update)
-    if str(module).strip().lower() != "pedidos" or str(page).strip().lower() not in ("home", "resumen"):
+    if str(module).strip().lower() != "pedidos":
         return hidden
     df = _load_cached("pedidos")
     if df.empty:
