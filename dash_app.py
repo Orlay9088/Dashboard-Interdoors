@@ -33,6 +33,7 @@ from pages.facturas import (
 from pages.inventario import (
     pagina_resumen_stock, pagina_por_bodega, pagina_criticos,
 )
+from pages.auditoria import pagina_auditoria
 
 # ============================================================
 # CACHE
@@ -181,14 +182,16 @@ MODULES = {
         "resumen": "Resumen", "participacion": "Participacion",
         "pareto": "Pareto", "ranking": "Ranking", "embudo": "Embudo",
         "heatmap": "Heatmap", "proyeccion": "Proyeccion", "detalle": "Detalle",
+        "auditoria": "Auditoria",
     }},
     "facturas": {"label": "FACTURACION", "color": GREEN, "pages": {
         "resumen_ventas": "Resumen", "margenes": "Margenes",
         "mix_producto": "Mix Producto", "precio_promedio": "Precio Prom.",
+        "auditoria": "Auditoria",
     }},
     "inventario": {"label": "INVENTARIO", "color": AMBER, "pages": {
         "resumen_stock": "Resumen", "por_bodega": "Por Bodega",
-        "criticos": "Criticos",
+        "criticos": "Criticos", "auditoria": "Auditoria",
     }},
 }
 
@@ -716,10 +719,12 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
         page_funcs = {
             "pedidos": {"home":pagina_home, "resumen":pagina_resumen,"participacion":pagina_participacion,"pareto":pagina_pareto,
                         "ranking":pagina_ranking,"embudo":pagina_embudo,"heatmap":pagina_heatmap,"proyeccion":pagina_proyeccion,
-                        "detalle":pagina_detalle},
+                        "detalle":pagina_detalle, "auditoria":pagina_auditoria},
             "facturas": {"resumen_ventas":pagina_resumen_ventas,"margenes":pagina_margenes,
-                         "mix_producto":pagina_mix_producto,"precio_promedio":pagina_precio_promedio},
-            "inventario": {"resumen_stock":pagina_resumen_stock,"por_bodega":pagina_por_bodega,"criticos":pagina_criticos},
+                         "mix_producto":pagina_mix_producto,"precio_promedio":pagina_precio_promedio,
+                         "auditoria":pagina_auditoria},
+            "inventario": {"resumen_stock":pagina_resumen_stock,"por_bodega":pagina_por_bodega,"criticos":pagina_criticos,
+                           "auditoria":pagina_auditoria},
         }
         func = page_funcs.get(module, {}).get(page)
         if not func:
