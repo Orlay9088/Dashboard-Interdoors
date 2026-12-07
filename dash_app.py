@@ -450,7 +450,7 @@ app.layout = html.Div([
                     html.Div(id="canal-bar"),
                     html.Div(id="resumen-filter-bar"),
                     html.Div([
-                        html.Span("Periodo", className="filter-label"),
+                        html.Label("Periodo", htmlFor="resumen-date-range", className="filter-label"),
                         dcc.DatePickerRange(
                             id="resumen-date-range",
                             display_format="DD/MM/YYYY",
@@ -460,7 +460,7 @@ app.layout = html.Div([
                         ),
                     ], id="resumen-date-group", className="filter-group", style={"display": "none"}),
                     html.Div(id="facturas-time-bar", children=[
-                        html.Span("Periodo", className="filter-label"),
+                        html.Label("Periodo", htmlFor="resumen-date-range", className="filter-label"),
                         dcc.DatePickerRange(
                             id="facturas-date-range",
                             display_format="DD/MM/YYYY",
@@ -628,7 +628,7 @@ def render_resumen_filter_bar(module, page, _refresh, _clear, pareto_canal):
     canal_val = pareto_canal if pareto_canal and pareto_canal in canales else "TODOS"
 
     canal_dropdown = html.Div([
-        html.Span("Canal:", className="filter-label"),
+        html.Label("Canal", htmlFor="resumen-canal-dropdown", className="filter-label"),
         dcc.Dropdown(
             id="resumen-canal-dropdown",
             options=[{"label": c, "value": c} for c in canales],
@@ -784,7 +784,7 @@ def render_bodega_bar(module, _refresh, bodega_filter):
     if not isinstance(current_sel, list):
         current_sel = []
     return html.Div([
-        html.Span("Bodega:", className="filter-label"),
+        html.Label("Bodega", htmlFor="bodega-dropdown", className="filter-label"),
         dcc.Dropdown(
             id="bodega-dropdown",
             options=bodega_options,
