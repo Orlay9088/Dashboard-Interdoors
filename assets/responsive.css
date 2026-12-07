@@ -319,17 +319,22 @@ body {
     padding: 6px 10px;
     color: #475569;
     background: #fff;
+    min-height: 36px;
     font-size: 0.72rem;
     font-weight: 600;
     cursor: pointer;
+    touch-action: manipulation;
     white-space: nowrap;
-    transition: background-color .18s, border-color .18s, color .18s, transform .18s;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 
-.filter-btn:hover {
-    border-color: var(--id-blue);
-    color: var(--id-navy);
-    transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+    .filter-btn:hover,
+    .nav-btn:hover {
+        border-color: var(--id-blue);
+        color: var(--id-navy);
+        transform: translateY(-1px);
+    }
 }
 
 .filter-btn.active {
@@ -512,6 +517,64 @@ body {
 
     .advanced-filter-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+
+/* ===== ACCESSIBLE INTERACTION STATES ===== */
+.filter-btn:focus-visible,
+.nav-btn:focus-visible,
+.filter-action-primary:focus-visible,
+.filter-action-secondary:focus-visible,
+.filter-advanced-summary:focus-visible,
+.filter-chip-remove:focus-visible,
+.chart-details > summary:focus-visible {
+    outline: 3px solid var(--id-yellow);
+    outline-offset: 2px;
+}
+
+.filter-btn:active,
+.nav-btn:active,
+.filter-action-primary:active,
+.filter-action-secondary:active,
+.filter-chip-remove:active {
+    transform: scale(0.97);
+}
+
+.filter-chip-remove {
+    min-width: 32px;
+    min-height: 32px;
+    border-radius: 6px;
+    touch-action: manipulation;
+    transition: color 160ms ease, background-color 160ms ease, transform 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .filter-chip-remove:hover {
+        color: var(--id-darkgray) !important;
+        background: rgba(243, 198, 21, 0.18) !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .filter-btn,
+    .nav-btn,
+    .filter-action-primary,
+    .filter-action-secondary,
+    .filter-chip-remove,
+    .filter-advanced-summary,
+    .chart-details > summary {
+        transition: none !important;
+    }
+
+    .filter-btn:hover,
+    .nav-btn:hover,
+    .filter-btn:active,
+    .nav-btn:active,
+    .filter-action-primary:active,
+    .filter-action-secondary:active,
+    .filter-chip-remove:active {
+        transform: none !important;
     }
 }
 
