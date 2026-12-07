@@ -340,7 +340,12 @@ def save_to_firestore(df, tipo, filename=""):
 
 
 def load_from_firestore(tipo):
-    return _load_from_firestore_chunked(tipo)
+    df = _load_from_firestore_chunked(tipo)
+    if df is not None and not df.empty:
+        save_local(df, tipo)
+        previous_file = get_last_files().get(tipo, "")
+        save_upload_meta(tipo, previous_file or "Firestore", len(df))
+    return df
 
 
 def set_metadata(doc_id, data):
