@@ -464,22 +464,30 @@ app.layout = html.Div([
                 ], className="app-header-right"),
             ], id="app-header", className="app-header"),
             html.Div(id="nav-bar"),
-            html.Div(id="filter-bar", className="filter-toolbar", role="region",
-                     **{"aria-label": "Filtros de análisis"}, children=[
+            html.Details(id="filter-bar", className="filter-toolbar filter-drawer",
+                         open=False, role="region",
+                         **{"aria-label": "Filtros de análisis"}, children=[
+                html.Summary([
+                    html.Span([
+                        html.Span("Filtros de análisis", className="filter-drawer-title"),
+                        html.Span("Periodo, canal y asesor", className="filter-drawer-description"),
+                    ], className="filter-drawer-heading"),
+                    html.Div(id="filter-count", className="filter-count",
+                             **{"aria-live": "polite", "aria-atomic": "true"}),
+                    html.Span("Abrir", className="filter-drawer-open-label"),
+                    html.Span("Ocultar", className="filter-drawer-close-label"),
+                ], className="filter-drawer-summary"),
                 html.Div([
                     html.Div([
-                        html.H2("Filtros de análisis", className="filter-toolbar-heading-title"),
-                        html.Div("Selecciona el periodo y después ajusta canal o asesor.", className="filter-toolbar-title"),
-                    ], className="filter-toolbar-heading"),
-                    html.Div([
-                        html.Div(id="filter-count", className="filter-count",
-                                 **{"aria-live": "polite", "aria-atomic": "true"}),
-                        dbc.Button("Aplicar filtros", id="btn-apply-global-filters",
-                                   color="primary", size="sm", className="filter-action-primary"),
-                        dbc.Button("Limpiar filtros", id="btn-reset-global-filters",
-                                   color="light", size="sm", className="filter-action-secondary"),
-                    ], className="filter-toolbar-actions"),
-                ], className="filter-toolbar-header"),
+                        html.Div("Ajusta los criterios de la vista y aplica los filtros.",
+                                 className="filter-toolbar-title"),
+                        html.Div([
+                            dbc.Button("Aplicar filtros", id="btn-apply-global-filters",
+                                       color="primary", size="sm", className="filter-action-primary"),
+                            dbc.Button("Limpiar filtros", id="btn-reset-global-filters",
+                                       color="light", size="sm", className="filter-action-secondary"),
+                        ], className="filter-toolbar-actions"),
+                    ], className="filter-toolbar-header"),
                 html.Div([
                     html.Div(id="canal-bar"),
                     html.Div(id="resumen-filter-bar"),
@@ -554,6 +562,7 @@ app.layout = html.Div([
                         html.Div(id="bodega-bar", className="advanced-filter-bodega"),
                     ], className="advanced-filter-grid"),
                 ], className="filter-details"),
+                ], className="filter-drawer-body"),
             ]),
             dcc.Loading(
                 html.Div(id="page-content"),
