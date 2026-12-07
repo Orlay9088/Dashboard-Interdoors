@@ -176,6 +176,9 @@ def _build_filter_banner(filters, pareto_canal, bodega_filter):
 
     return html.Div(
         [html.Span("Filtros activos:", style={"fontWeight": "700", "color": GRAY, "fontSize": "0.8rem", "marginRight": "4px"})] + chips,
+        className="active-filter-banner",
+        role="status",
+        **{"aria-live": "polite"},
         style={
             "display": "flex", "flexWrap": "wrap", "alignItems": "center",
             "gap": "4px", "marginBottom": "12px", "padding": "8px 12px",
@@ -431,7 +434,8 @@ app.layout = html.Div([
                 ], className="app-header-right"),
             ], id="app-header", className="app-header"),
             html.Div(id="nav-bar"),
-            html.Div(id="filter-bar", className="filter-toolbar", children=[
+            html.Div(id="filter-bar", className="filter-toolbar", role="region",
+                     **{"aria-label": "Filtros de análisis"}, children=[
                 html.Div([
                     html.Div([
                         html.Div("Filtros de análisis", className="filter-toolbar-kicker"),
