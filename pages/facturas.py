@@ -48,6 +48,7 @@ def pagina_resumen_ventas(data):
             hovertemplate="<b>%{x}</b><br>Costo: $%{y:.1f}M<extra></extra>"))
     fig_evol.update_layout(**fig_layout("Evolucion Mensual de Ventas (millones $)", height=380,
         legend=dict(orientation="h", y=1.1)))
+    fig_evol.update_xaxes(type="category", tickangle=0)
 
     top_agg = {"Ventas": ("_valor", "sum")}
     if has_margen:
