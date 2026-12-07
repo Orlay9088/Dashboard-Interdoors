@@ -109,12 +109,19 @@ def _apply_special_filters(data, module, page, pareto_canal, bodega_filter):
 
 
 def _build_filter_banner(filters, pareto_canal, bodega_filter):
-    """Devuelve un banner visible con los filtros activos y boton para limpiar cada uno."""
+    """Devuelve un banner visible con todos los filtros activos."""
     import json as _json
     active = []
-    asesor = filters.get("asesor")
-    if asesor and asesor != "Todos":
-        active.append(("Asesor", str(asesor), "clear-filter-asesor"))
+    rango = filters.get("rango", [])
+    if isinstance(rango, list) and len(rango) == 2 and rango[0] and rango[1]:
+        active.append(("Periodo", f"{rango[0]} → {rango[1]}", "clear-filter-rango"))
+    for key, label in (
+        ("asesor", "Asesor"), ("estado", "Estado"),
+        ("linea", "Linea"), ("sublinea", "Sublinea"),
+    ):
+        value = filters.get(key)
+        if value and value != "Todos":
+            active.append((label, str(value), f"clear-filter-{key}"))
     if pareto_canal and pareto_canal != "TODOS":
         active.append(("Canal", str(pareto_canal), "clear-filter-canal"))
     try:
@@ -132,7 +139,7 @@ def _build_filter_banner(filters, pareto_canal, bodega_filter):
         chips.append(html.Span([
             html.Span(f"{label}: ", style={"fontWeight": "bold", "color": "#334155"}),
             html.Span(value, style={"color": "#1d4ed8"}),
-            html.Button("\u00d7", id=btn_id,
+            html.Button("×", id=btn_id,
                         style={
                             "background": "none", "border": "none", "cursor": "pointer",
                             "color": "#64748b", "fontSize": "1rem", "fontWeight": "bold",
@@ -381,6 +388,46 @@ app.layout = html.Div([
                     ),
                 ], style={"display": "none"}),
                 html.Div(id="bodega-bar"),
+                html.Details([
+                    html.Summary("Mas filtros", className="filter-advanced-summary"),
+                    html.Div([
+                        html.Div([
+                            html.Label("Asesor", className="advanced-filter-label"),
+                            dcc.Dropdown(id="global-filter-asesor",
+                                         options=[{"label": "Todos", "value": "Todos"}],
+                                         value="Todos", clearable=False,
+                                         className="advanced-filter-dropdown"),
+                        ], className="advanced-filter-control"),
+                        html.Div([
+                            html.Label("Estado", className="advanced-filter-label"),
+                            dcc.Dropdown(id="global-filter-estado",
+                                         options=[{"label": "Todos", "value": "Todos"}],
+                                         value="Todos", clearable=False,
+                                         className="advanced-filter-dropdown"),
+                        ], className="advanced-filter-control"),
+                        html.Div([
+                            html.Label("Linea", className="advanced-filter-label"),
+                            dcc.Dropdown(id="global-filter-linea",
+                                         options=[{"label": "Todos", "value": "Todos"}],
+                                         value="Todos", clearable=False,
+                                         className="advanced-filter-dropdown"),
+                        ], className="advanced-filter-control"),
+                        html.Div([
+                            html.Label("Sublinea", className="advanced-filter-label"),
+                            dcc.Dropdown(id="global-filter-sublinea",
+                                         options=[{"label": "Todos", "value": "Todos"}],
+                                         value="Todos", clearable=False,
+                                         className="advanced-filter-dropdown"),
+                        ], className="advanced-filter-control"),
+                        html.Div([
+                            dbc.Button("Aplicar filtros", id="btn-apply-global-filters",
+                                       color="primary", size="sm", className="me-2"),
+                            dbc.Button("Restablecer todo", id="btn-reset-global-filters",
+                                       color="light", size="sm"),
+                        ], className="advanced-filter-actions"),
+                    ], className="advanced-filter-grid"),
+                ], className="filter-details"),
+                html.Div(id="filter-count", className="filter-count"),
             ]),
             dcc.Loading(
                 html.Div(id="page-content"),
@@ -618,16 +665,23 @@ def render_facturas_time_bar(module, _refresh, current_range):
 
 @callback(
     Output("store-facturas-rango", "data"),
+    Output("store-filters", "data", allow_duplicate=True),
     Input("facturas-date-range", "start_date"),
     Input("facturas-date-range", "end_date"),
     State("store-facturas-rango", "data"),
+    State("store-filters", "data"),
     prevent_initial_call=True,
 )
-def select_facturas_range(start_date, end_date, current_range):
+def select_facturas_range(start_date, end_date, current_range, filters_json):
     new = [start_date, end_date] if start_date and end_date else []
     if new == (current_range or []):
-        return no_update
-    return new
+        return no_update, no_update
+    filters = _parse_filters(filters_json)
+    if new:
+        filters["rango"] = new
+    else:
+        filters.pop("rango", None)
+    return new, json.dumps(filters)
 
 # ===== BODEGA BAR CALLBACK (Inventario) =====
 @callback(
@@ -671,6 +725,111 @@ def select_bodega(selected):
     if not selected or len(selected) == 0:
         return "[]"
     return json.dumps(selected)
+
+
+# ===== FILTROS AVANZADOS UNIFICADOS =====
+@callback(
+    Output("global-filter-asesor", "options"),
+    Output("global-filter-asesor", "value"),
+    Output("global-filter-estado", "options"),
+    Output("global-filter-estado", "value"),
+    Output("global-filter-linea", "options"),
+    Output("global-filter-linea", "value"),
+    Output("global-filter-sublinea", "options"),
+    Output("global-filter-sublinea", "value"),
+    Input("store-module", "data"),
+    Input("store-refresh", "data"),
+    Input("store-filters", "data"),
+)
+def render_advanced_filter_options(module, _refresh, filters_json):
+    module = str(module).strip().lower()
+    df = _load_cached(module)
+    filters = _parse_filters(filters_json)
+
+    def options_for(field):
+        if df.empty or field not in df.columns:
+            return [{"label": "Todos", "value": "Todos"}]
+        values = sorted({str(v).strip() for v in df[field].dropna() if str(v).strip()})
+        return [{"label": "Todos", "value": "Todos"}] + [
+            {"label": value, "value": value} for value in values
+        ]
+
+    def current_for(key, options):
+        value = filters.get(key, "Todos")
+        valid = {item["value"] for item in options}
+        return value if value in valid else "Todos"
+
+    opts_asesor = options_for("_vendedor")
+    opts_estado = options_for("_estado")
+    opts_linea = options_for("_linea")
+    opts_sublinea = options_for("_sublinea")
+    return (
+        opts_asesor, current_for("asesor", opts_asesor),
+        opts_estado, current_for("estado", opts_estado),
+        opts_linea, current_for("linea", opts_linea),
+        opts_sublinea, current_for("sublinea", opts_sublinea),
+    )
+
+
+@callback(
+    Output("store-filters", "data", allow_duplicate=True),
+    Input("btn-apply-global-filters", "n_clicks"),
+    State("global-filter-asesor", "value"),
+    State("global-filter-estado", "value"),
+    State("global-filter-linea", "value"),
+    State("global-filter-sublinea", "value"),
+    State("store-filters", "data"),
+    prevent_initial_call=True,
+)
+def apply_global_filters(n_clicks, asesor, estado, linea, sublinea, filters_json):
+    filters = _parse_filters(filters_json)
+    for key, value in (
+        ("asesor", asesor), ("estado", estado),
+        ("linea", linea), ("sublinea", sublinea),
+    ):
+        if value and value != "Todos":
+            filters[key] = value
+        else:
+            filters.pop(key, None)
+    return json.dumps(filters)
+
+
+@callback(
+    Output("store-filters", "data", allow_duplicate=True),
+    Output("store-pareto-canal", "data", allow_duplicate=True),
+    Output("store-facturas-rango", "data", allow_duplicate=True),
+    Output("store-bodega-filter", "data", allow_duplicate=True),
+    Input("btn-reset-global-filters", "n_clicks"),
+    prevent_initial_call=True,
+)
+def reset_global_filters(n_clicks):
+    return json.dumps({}), "TODOS", [], "[]"
+
+
+@callback(
+    Output("filter-count", "children"),
+    Input("store-filters", "data"),
+    Input("store-pareto-canal", "data"),
+    Input("store-facturas-rango", "data"),
+    Input("store-bodega-filter", "data"),
+)
+def render_filter_count(filters_json, pareto_canal, facturas_range, bodega_filter):
+    filters = _parse_filters(filters_json)
+    count = 0
+    if isinstance(filters.get("rango"), list) and len(filters["rango"]) == 2:
+        count += 1
+    count += sum(1 for key in ("asesor", "estado", "linea", "sublinea") if filters.get(key) and filters.get(key) != "Todos")
+    if pareto_canal and pareto_canal != "TODOS" and "canal" not in filters:
+        count += 1
+    if not filters.get("rango") and isinstance(facturas_range, list) and len(facturas_range) == 2:
+        count += 1
+    try:
+        selected_bodegas = json.loads(bodega_filter) if isinstance(bodega_filter, str) else bodega_filter
+    except Exception:
+        selected_bodegas = []
+    if isinstance(selected_bodegas, list):
+        count += 1 if selected_bodegas else 0
+    return f"{count} filtro{'s' if count != 1 else ''} activo{'s' if count != 1 else ''}" if count else "Sin filtros adicionales"
 
 # ===== PAGE CONTENT CALLBACK =====
 @callback(
@@ -1179,6 +1338,8 @@ def show_clear_confirm(n):
     Output("store-clear", "data"),
     Output("store-filters", "data", allow_duplicate=True),
     Output("store-pareto-canal", "data", allow_duplicate=True),
+    Output("store-facturas-rango", "data", allow_duplicate=True),
+    Output("store-bodega-filter", "data", allow_duplicate=True),
     Input("confirm-clear", "submit_n_clicks"),
     State("store-clear", "data"),
     prevent_initial_call=True,
@@ -1194,6 +1355,8 @@ def execute_clear_confirmed(submit_n, clear_count):
         (clear_count or 0) + 1,
         json.dumps({}),
         "TODOS",
+        [],
+        "[]",
     )
 
 @callback(
@@ -1314,19 +1477,28 @@ def navigate_buttons(n_clicks, current_page):
 # Pareto canal selector callback
 @callback(
     Output("store-pareto-canal", "data", allow_duplicate=True),
+    Output("store-filters", "data", allow_duplicate=True),
     Input({"type": "canal-btn", "name": ALL}, "n_clicks"),
     State("store-pareto-canal", "data"),
+    State("store-filters", "data"),
     prevent_initial_call=True,
 )
-def select_pareto_canal(n_clicks, current):
+def select_pareto_canal(n_clicks, current, filters_json):
     import json
     ctx = dash.ctx
     if not ctx.triggered:
-        return no_update
+        return no_update, no_update
     triggered = ctx.triggered[0]["prop_id"]
     obj = json.loads(triggered.rsplit(".n_clicks", 1)[0])
     name = obj["name"]
-    return name if name != current else no_update
+    if name == current:
+        return no_update, no_update
+    filters = _parse_filters(filters_json)
+    if name == "TODOS":
+        filters.pop("canal", None)
+    else:
+        filters["canal"] = name
+    return name, json.dumps(filters)
 
 
 # ===== HOME NAVIGATION: Click "Ir al modulo" → switch module =====
@@ -1351,17 +1523,21 @@ def home_navigate_module(n_clicks):
 # ===== CROSS-FILTERING: Click en gráfico → actualizar store-filters =====
 @callback(
     Output("store-pareto-canal", "data", allow_duplicate=True),
+    Output("store-filters", "data", allow_duplicate=True),
     Input("chart-canal-pie", "clickData"),
+    State("store-filters", "data"),
     prevent_initial_call=True,
 )
-def crossfilter_canal(clickData):
+def crossfilter_canal(clickData, filters_json):
     if not clickData:
-        return no_update
+        return no_update, no_update
     try:
         canal = clickData["points"][0]["label"]
-        return canal
+        filters = _parse_filters(filters_json)
+        filters["canal"] = canal
+        return canal, json.dumps(filters)
     except Exception:
-        return no_update
+        return no_update, no_update
 
 
 @callback(
@@ -1394,40 +1570,43 @@ def crossfilter_asesor(click_part, click_rank, current_json):
     return no_update
 
 
-# ===== LIMPIAR FILTROS INDIVIDUALES (botones del banner) =====
+# ===== LIMPIAR FILTROS INDIVIDUALES =====
 @callback(
     Output("store-filters", "data", allow_duplicate=True),
-    Input("clear-filter-asesor", "n_clicks"),
-    State("store-filters", "data"),
-    prevent_initial_call=True,
-)
-def clear_asesor_filter(n_clicks, current_json):
-    import json
-    try:
-        filters = json.loads(current_json) if isinstance(current_json, str) else (current_json or {})
-    except Exception:
-        filters = {}
-    filters = dict(filters)
-    filters.pop("asesor", None)
-    return json.dumps(filters)
-
-
-@callback(
     Output("store-pareto-canal", "data", allow_duplicate=True),
-    Input("clear-filter-canal", "n_clicks"),
-    prevent_initial_call=True,
-)
-def clear_canal_filter(n_clicks):
-    return "TODOS"
-
-
-@callback(
+    Output("store-facturas-rango", "data", allow_duplicate=True),
     Output("store-bodega-filter", "data", allow_duplicate=True),
+    Input("clear-filter-asesor", "n_clicks"),
+    Input("clear-filter-canal", "n_clicks"),
+    Input("clear-filter-rango", "n_clicks"),
+    Input("clear-filter-estado", "n_clicks"),
+    Input("clear-filter-linea", "n_clicks"),
+    Input("clear-filter-sublinea", "n_clicks"),
     Input("clear-filter-bodega", "n_clicks"),
+    State("store-filters", "data"),
+    State("store-facturas-rango", "data"),
+    State("store-bodega-filter", "data"),
     prevent_initial_call=True,
 )
-def clear_bodega_filter(n_clicks):
-    return "[]"
+def clear_filter_chip(*args):
+    filters_json = args[-3]
+    facturas_range = args[-2]
+    bodega_filter = args[-1]
+    triggered = dash.ctx.triggered_id
+    filters = _parse_filters(filters_json)
+    if triggered == "clear-filter-canal":
+        filters.pop("canal", None)
+        pareto = "TODOS"
+    else:
+        pareto = no_update
+    if triggered in {"clear-filter-rango"}:
+        filters.pop("rango", None)
+        facturas_range = []
+    elif triggered in {"clear-filter-asesor", "clear-filter-estado", "clear-filter-linea", "clear-filter-sublinea"}:
+        filters.pop(triggered.replace("clear-filter-", ""), None)
+    elif triggered == "clear-filter-bodega":
+        bodega_filter = "[]"
+    return json.dumps(filters), pareto, facturas_range, bodega_filter
 
 
 @callback(
