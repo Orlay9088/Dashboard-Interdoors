@@ -1744,3 +1744,8 @@ button.is-loading {
         animation: none;
     }
 }
+
+/* El resultado de IA ocupa espacio solo cuando contiene una respuesta. */
+#analisis-result:empty {
+    display: none;
+}
