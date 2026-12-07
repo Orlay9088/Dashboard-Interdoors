@@ -1,6 +1,5 @@
 from dash import html, dcc, dash_table
 import dash_bootstrap_components as dbc
-import dash_mantine_components as dmc
 import plotly.graph_objects as go
 import pandas as pd
 import numpy as np
@@ -425,11 +424,11 @@ def pagina_pareto(data):
         yaxis2=dict(title="%", overlaying="y", side="right", range=[0, 105])))
     fig.update_xaxes(tickangle=-45, tickfont=dict(size=9))
 
-    hasta_80 = (pg["% Acum"] <= 80).sum()
+    hasta_80 = min(len(pg), int((pg["% Acum"] < 80).sum()) + 1)
     top3_pct = pg.head(3)["%"].sum()
 
     table = dash_table.DataTable(
-        columns=[{"name": c, "id": c} for c in ["#", "_cliente", "Valor", "%", "% Acum"]],
+        columns=[{"name": "Cliente" if c == "_cliente" else c, "id": c} for c in ["#", "_cliente", "Valor", "%", "% Acum"]],
         data=[{"#": r["#"], "_cliente": r["_cliente"], "Valor": fmt_p(r["Valor"]),
                "%": f"{r['%']:.1f}%", "% Acum": f"{r['% Acum']:.1f}%"}
               for _, r in pg.head(50).iterrows()],
@@ -440,21 +439,15 @@ def pagina_pareto(data):
     )
 
     top10 = html.Div([
-        html.H6("Indicadores", className="fw-bold"),
+        html.H6("Indicadores de concentración", className="fw-bold mb-2"),
         dbc.Row([
-            dbc.Col(dmc.Card([
-                dmc.CardSection([html.Small("Top 3 concentran", className="text-muted d-block"),
-                                 html.Strong(f"{top3_pct:.1f}%")])
-            ], withBorder=True, shadow="sm", padding="md", radius="sm", className="text-center mb-2")),
-            dbc.Col(dmc.Card([
-                dmc.CardSection([html.Small("Clientes hasta 80%", className="text-muted d-block"),
-                                 html.Strong(str(hasta_80))])
-            ], withBorder=True, shadow="sm", padding="md", radius="sm", className="text-center mb-2")),
-        ], className="g-3"),
-        dmc.Card([
-            dmc.CardSection([html.Small("Total Clientes", className="text-muted d-block"),
-                             html.Strong(str(len(pg)))])
-        ], withBorder=True, shadow="sm", padding="md", radius="sm", className="text-center"),
+            dbc.Col(kpi_card("Top 3 concentran", f"{top3_pct:.1f}%",
+                             "del valor de pedidos", color=BLUE), width=12, md=4, lg=12),
+            dbc.Col(kpi_card("Clientes para 80%", str(hasta_80),
+                             "alcanzan el 80% del valor", color=AMBER), width=12, md=4, lg=12),
+            dbc.Col(kpi_card("Total clientes", str(len(pg)),
+                             "en el periodo", color=GREEN), width=12, md=4, lg=12),
+        ], className="g-2"),
     ])
 
     children = [section_title("Pareto de Clientes", "Analisis de concentracion")]
