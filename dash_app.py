@@ -22,7 +22,7 @@ from etl.detector import detectar_tipo
 from etl.normalizer import normalizar
 from etl.processor import procesar as procesar_etl
 
-from firebase_config import try_load, try_save, get_metadata, load_local, clear_local_cache
+from firebase_config import try_load, try_save, get_metadata, load_local, clear_local_cache, load_from_firestore, save_local, save_upload_meta, get_last_files
 from analysis import generar_analisis, generar_con_gemini, generar_con_opencode
 from pages.pedidos import (
     pagina_home, pagina_resumen, pagina_participacion, pagina_pareto,
@@ -44,6 +44,7 @@ _cache_timestamps = {}
 _cache_lock = threading.Lock()
 _busy_ops = set()
 _busy_lock = threading.Lock()
+_cloud_load_attempted = set()
 
 def _load_cached(module):
     with _cache_lock:
@@ -53,11 +54,29 @@ def _load_cached(module):
             _data_cache.pop(module, None)
         if module in _data_cache and _data_cache[module] is not None:
             return _data_cache[module]
+
     df, backend = try_load(module)
+    if df.empty:
+        with _cache_lock:
+            already_attempted = module in _cloud_load_attempted
+            if not already_attempted:
+                _cloud_load_attempted.add(module)
+        if not already_attempted:
+            try:
+                cloud_df = load_from_firestore(module)
+                if cloud_df is not None and not cloud_df.empty:
+                    save_local(cloud_df, module)
+                    previous_file = get_last_files().get(module, "")
+                    save_upload_meta(module, previous_file or "Firestore", len(cloud_df))
+                    df = cloud_df
+            except Exception:
+                # La vista seguirá funcionando y mostrará el estado sin datos.
+                df = pd.DataFrame()
+
     if not df.empty:
         with _cache_lock:
             _data_cache[module] = df
-            _cache_timestamps[module] = now
+            _cache_timestamps[module] = time.time()
     return df
 
 def _clear_cache(module=None):
@@ -65,9 +84,11 @@ def _clear_cache(module=None):
         if module:
             _data_cache.pop(module, None)
             _cache_timestamps.pop(module, None)
+            _cloud_load_attempted.discard(module)
         else:
             _data_cache.clear()
             _cache_timestamps.clear()
+            _cloud_load_attempted.clear()
 
 
 def _begin_op(name):
@@ -164,6 +185,48 @@ def _build_filter_banner(filters, pareto_canal, bodega_filter):
         },
     )
 
+
+def _build_data_quality_notice(df, module):
+    """Alerta solo cuando el conjunto completo tiene problemas de calidad."""
+    if df is None or df.empty:
+        return None
+    issues = []
+    required = {
+        "pedidos": [("_fecha", "fechas"), ("_documento", "documentos"), ("_cliente", "razones sociales"), ("_valor", "valores")],
+        "facturas": [("_fecha", "fechas"), ("_documento", "documentos"), ("_cliente", "razones sociales"), ("_valor", "valores")],
+        "inventario": [("_referencia", "referencias"), ("_bodega", "bodegas"), ("_cantidad", "existencias"), ("_valor", "valores")],
+    }.get(module, [])
+    for field, label in required:
+        if field not in df.columns:
+            issues.append(f"falta la columna de {label}")
+            continue
+        series = df[field]
+        missing = series.isna()
+        if not pd.api.types.is_numeric_dtype(series):
+            missing = missing | series.astype(str).str.strip().isin(["", "nan", "None", "NaT"])
+        count = int(missing.sum())
+        if count:
+            issues.append(f"{count:,} filas sin {label}")
+    if "_fecha" in df.columns:
+        invalid_dates = int(pd.to_datetime(df["_fecha"], errors="coerce").isna().sum())
+        if invalid_dates:
+            issues.append(f"{invalid_dates:,} fechas inválidas")
+    duplicates = int(df.duplicated().sum())
+    if duplicates:
+        issues.append(f"{duplicates:,} duplicados exactos")
+    if "_valor" in df.columns:
+        negatives = int((pd.to_numeric(df["_valor"], errors="coerce") < 0).sum())
+        if negatives:
+            issues.append(f"{negatives:,} valores negativos")
+
+    if not issues:
+        return None
+    return dmc.Alert([
+        html.Div("La información se puede consultar, pero requiere revisión."),
+        html.Div("; ".join(issues) + ".", className="small mt-1"),
+        html.Div("Consulta la página Auditoría para ver el detalle.", className="small mt-1"),
+    ], title=f"Revisión de datos — {MODULES.get(module, {}).get('label', module)}",
+       color="yellow", variant="light", withCloseButton=False, className="mb-3")
 # ============================================================
 # APP SETUP
 # ============================================================
@@ -895,7 +958,10 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
             else:
                 content = func(data)
             banner = _build_filter_banner(filters, pareto_canal, bodega_filter)
+            quality_notice = _build_data_quality_notice(df, module)
             from firebase_config import is_data_stale, get_upload_age_hours
+            if quality_notice is not None:
+                content = [quality_notice] + (content if isinstance(content, list) else [content])
             if is_data_stale(module):
                 age = get_upload_age_hours(module)
                 age_text = f" hace {int(age / 24)} dias" if age is not None else ""
