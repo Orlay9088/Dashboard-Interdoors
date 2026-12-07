@@ -228,7 +228,7 @@ def _build_data_quality_notice(df, module):
         html.Div("; ".join(issues) + ".", className="small mt-1"),
         html.Div("Consulta la página Auditoría para ver el detalle.", className="small mt-1"),
     ], title=f"Revisión de datos — {MODULES.get(module, {}).get('label', module)}",
-       color="yellow", variant="light", withCloseButton=False, className="mb-3")
+       color="yellow", variant="light", withCloseButton=False, className="data-quality-alert mb-3")
 # ============================================================
 # APP SETUP
 # ============================================================
@@ -990,7 +990,7 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
                     f"Actualiza los datos de {mod_info['label']}{age_text}. La actualizacion semanal es cada viernes desde las 6:00 a. m.",
                     title="Actualizacion pendiente",
                     color="yellow", variant="light", withCloseButton=False,
-                    className="mb-3",
+                    className="data-stale-alert mb-3",
                 )
                 content = [notice] + (content if isinstance(content, list) else [content])
             if banner is not None:
