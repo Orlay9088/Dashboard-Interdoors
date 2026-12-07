@@ -1,6 +1,5 @@
 from dash import html, dcc
 from copy import deepcopy
-import dash_mantine_components as dmc
 import pandas as pd
 
 def graph_png(figure, className=None, style=None, id=None):
@@ -141,7 +140,7 @@ def kpi_card(label, value, sub="", color=None, icon=None, delta=None):
             "borderRadius": "4px 4px 0 0", "marginBottom": "14px",
         }),
         html.Div([
-            html.Span(icon, style={"fontSize": "1rem", "marginRight": "7px", "color": color}),
+            html.Span(icon, style={"fontSize": "1rem", "marginRight": "7px", "color": color}) if icon else None,
             html.Span(label, style={"fontSize": "0.7rem", "textTransform": "uppercase",
                                      "color": GRAY, "fontWeight": "700", "letterSpacing": "0.7px"}),
         ], className="mb-2"),
@@ -261,10 +260,13 @@ def kahoot_podium(rank_df):
                     "textTransform": "uppercase", "letterSpacing": "0.5px", "opacity": "0.8",
                 }),
             ], style={"display": "flex", "alignItems": "center", "marginBottom": "8px"}),
-            dmc.Avatar(initials, radius="xl", size="lg", style={
+            html.Div(initials, className="podium-avatar", style={
                 "backgroundColor": c["dk"], "color": c["tx"],
                 "marginBottom": "10px", "border": f"2px solid {c['ring']}",
                 "boxShadow": f"0 0 16px {c['ring']}55" if is_top else "none",
+                "width": "54px", "height": "54px", "borderRadius": "50%",
+                "display": "flex", "alignItems": "center", "justifyContent": "center",
+                "fontWeight": "800", "fontSize": "0.9rem",
             }),
             html.Div(str(r["_vendedor"]), style={
                 "fontSize": "0.68rem", "fontWeight": "700", "textAlign": "center",
