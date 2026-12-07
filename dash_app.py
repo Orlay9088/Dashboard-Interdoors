@@ -56,6 +56,10 @@ def _load_cached(module):
             return _data_cache[module]
 
     df, backend = try_load(module)
+    if not df.empty:
+        # Recalcula fechas y campos derivados al leer datos existentes.
+        # Esto corrige archivos guardados antes de la normalización local.
+        df = procesar_etl(df)
     if df.empty:
         with _cache_lock:
             already_attempted = module in _cloud_load_attempted
@@ -111,6 +115,22 @@ def _parse_filters(filters):
         except Exception:
             return {}
     return filters if isinstance(filters, dict) else {}
+
+def _date_bounds(df):
+    """Devuelve el rango ISO de fechas válido para un módulo."""
+    if df is None or df.empty or "_fecha" not in df.columns:
+        return None, None
+    fechas = pd.to_datetime(df["_fecha"], errors="coerce", dayfirst=True).dropna()
+    if fechas.empty:
+        return None, None
+    return fechas.min().date().isoformat(), fechas.max().date().isoformat()
+
+
+def _format_ui_date(value):
+    try:
+        return pd.Timestamp(value).strftime("%d/%m/%Y")
+    except (TypeError, ValueError):
+        return str(value)
 
 def _apply_special_filters(data, module, page, pareto_canal, bodega_filter):
     import json
@@ -400,6 +420,7 @@ app.layout = html.Div([
     dcc.Store(id="store-filters", data="{}"),
     dcc.Store(id="store-refresh", data=0),
     dcc.Store(id="store-clear", data=0),
+    dcc.Store(id="store-filter-refresh", data=0),
     dcc.Store(id="store-tipo", data="pedidos"),
     dcc.Store(id="store-pareto-canal", data="TODOS"),
     dcc.Store(id="store-facturas-rango", data=[]),
@@ -454,25 +475,38 @@ app.layout = html.Div([
                     html.Div(id="canal-bar"),
                     html.Div(id="resumen-filter-bar"),
                     html.Div([
-                        html.Label("Periodo", htmlFor="resumen-date-range", className="filter-label"),
-                        dcc.DatePickerRange(
-                            id="resumen-date-range",
-                            display_format="DD/MM/YYYY",
-                            start_date_placeholder_text="Fecha inicial",
-                            end_date_placeholder_text="Fecha final",
-                            clearable=True,
-                        ),
-                    ], id="resumen-date-group", className="filter-group", style={"display": "none"}),
-                    html.Div(id="facturas-time-bar", children=[
-                        html.Label("Periodo", htmlFor="resumen-date-range", className="filter-label"),
-                        dcc.DatePickerRange(
-                            id="facturas-date-range",
-                            display_format="DD/MM/YYYY",
-                            start_date_placeholder_text="Fecha inicial",
-                            end_date_placeholder_text="Fecha final",
-                            clearable=True,
-                        ),
-                    ], style={"display": "none"}),
+                        html.Div([
+                            html.Div("Periodo de análisis", className="period-filter-title"),
+                            html.Div("Filtra pedidos y facturación sin perder el contexto.", className="period-filter-help"),
+                        ], className="period-filter-copy"),
+                        html.Div([
+                            html.Button("Últimos 7 días", id="period-preset-7d", className="period-preset",
+                                        title="Usar los últimos 7 días con datos"),
+                            html.Button("Este mes", id="period-preset-month", className="period-preset",
+                                        title="Usar el mes de la última fecha disponible"),
+                            html.Button("Este año", id="period-preset-year", className="period-preset",
+                                        title="Usar el año de la última fecha disponible"),
+                            html.Button("Todo el periodo", id="period-preset-all", className="period-preset",
+                                        title="Mostrar todo el periodo disponible"),
+                        ], className="period-presets", role="group", **{"aria-label": "Atajos de periodo"}),
+                        html.Div([
+                            html.Div([
+                                html.Label("Desde", htmlFor="global-date-range", className="filter-label"),
+                                dcc.DatePickerRange(
+                                    id="global-date-range",
+                                    display_format="DD/MM/YYYY",
+                                    start_date_placeholder_text="Fecha inicial…",
+                                    end_date_placeholder_text="Fecha final…",
+                                    clearable=True,
+                                    minimum_nights=0,
+                                ),
+                            ], className="period-input-wrap"),
+                            dbc.Button("Limpiar periodo", id="btn-clear-period", color="light",
+                                       size="sm", className="period-clear"),
+                        ], className="period-control-row"),
+                        html.Div(id="period-range-status", className="period-range-status",
+                                 role="status", **{"aria-live": "polite"}),
+                    ], id="global-date-group", className="filter-group period-filter", style={"display": "none"}),
                     html.Div([
                         html.Label("Asesor", htmlFor="global-filter-asesor", className="filter-label"),
                         dcc.Dropdown(
@@ -646,41 +680,66 @@ def render_resumen_filter_bar(module, page, _refresh, _clear, pareto_canal):
 
 
 @callback(
-    Output("resumen-date-group", "style"),
-    Output("resumen-date-range", "min_date_allowed"),
-    Output("resumen-date-range", "max_date_allowed"),
-    Output("resumen-date-range", "start_date"),
-    Output("resumen-date-range", "end_date"),
+    Output("global-date-group", "style"),
+    Output("global-date-range", "min_date_allowed"),
+    Output("global-date-range", "max_date_allowed"),
+    Output("global-date-range", "start_date"),
+    Output("global-date-range", "end_date"),
+    Output("period-range-status", "children"),
     Input("store-module", "data"),
-    Input("store-page", "data"),
     Input("store-refresh", "data"),
     Input("store-clear", "data"),
-    Input("store-pareto-canal", "data"),
+    Input("store-filter-refresh", "data"),
+    Input("period-preset-7d", "n_clicks"),
+    Input("period-preset-month", "n_clicks"),
+    Input("period-preset-year", "n_clicks"),
+    Input("period-preset-all", "n_clicks"),
     State("store-filters", "data"),
 )
-def sync_resumen_dates(module, page, _refresh, _clear, _canal, filters_json):
-    hidden = ({"display": "none"}, no_update, no_update, no_update, no_update)
-    none4 = (no_update, no_update, no_update, no_update)
-    if str(module).strip().lower() != "pedidos":
+def sync_global_dates(module, _refresh, _clear, _filter_refresh,
+                      _preset_7d, _preset_month, _preset_year, _preset_all, filters_json):
+    hidden = ({"display": "none"}, None, None, None, None, "")
+    module = str(module).strip().lower()
+    if module not in {"pedidos", "facturas"}:
         return hidden
-    df = _load_cached("pedidos")
-    if df.empty:
-        return hidden
-    fechas = pd.to_datetime(df["_fecha"], errors="coerce").dropna()
-    if fechas.empty:
-        return hidden
-    min_date = fechas.min().date().isoformat()
-    max_date = fechas.max().date().isoformat()
-    import json as _json
-    try:
-        filters = _json.loads(filters_json) if isinstance(filters_json, str) else (filters_json or {})
-    except Exception:
-        filters = {}
-    rango = filters.get("rango", [])
-    start_date = rango[0] if len(rango) == 2 and rango[0] else min_date
-    end_date = rango[1] if len(rango) == 2 and rango[1] else max_date
-    return {"display": "inline-flex", "alignItems": "center"}, min_date, max_date, start_date, end_date
 
+    df = _load_cached(module)
+    min_date, max_date = _date_bounds(df)
+    if not min_date or not max_date:
+        return hidden
+
+    filters = _parse_filters(filters_json)
+    rango = filters.get("rango", [])
+    start_date = rango[0] if isinstance(rango, list) and len(rango) == 2 and rango[0] else min_date
+    end_date = rango[1] if isinstance(rango, list) and len(rango) == 2 and rango[1] else max_date
+
+    preset = dash.ctx.triggered_id
+    if preset in {"period-preset-7d", "period-preset-month", "period-preset-year", "period-preset-all"}:
+        end_ts = pd.Timestamp(max_date)
+        if preset == "period-preset-7d":
+            start_ts = end_ts - pd.Timedelta(days=6)
+        elif preset == "period-preset-month":
+            start_ts = end_ts.replace(day=1)
+        elif preset == "period-preset-year":
+            start_ts = end_ts.replace(month=1, day=1)
+        else:
+            start_ts = pd.Timestamp(min_date)
+        start_date = max(start_ts.date().isoformat(), min_date)
+        end_date = max_date
+
+    try:
+        start_date = pd.Timestamp(start_date).date().isoformat()
+        end_date = pd.Timestamp(end_date).date().isoformat()
+        if pd.Timestamp(start_date) > pd.Timestamp(end_date):
+            start_date, end_date = min_date, max_date
+    except (TypeError, ValueError):
+        start_date, end_date = min_date, max_date
+
+    status = (
+        f"Datos disponibles: {_format_ui_date(min_date)} — {_format_ui_date(max_date)}"
+        f" · Seleccionado: {_format_ui_date(start_date)} — {_format_ui_date(end_date)}"
+    )
+    return {"display": "flex"}, min_date, max_date, start_date, end_date, status
 
 @callback(
     Output("store-pareto-canal", "data", allow_duplicate=True),
@@ -695,78 +754,39 @@ def update_resumen_canal(canal):
 
 @callback(
     Output("store-filters", "data", allow_duplicate=True),
-    Input("resumen-date-range", "start_date"),
-    Input("resumen-date-range", "end_date"),
+    Output("store-facturas-rango", "data", allow_duplicate=True),
+    Output("store-filter-refresh", "data", allow_duplicate=True),
+    Input("global-date-range", "start_date"),
+    Input("global-date-range", "end_date"),
+    Input("btn-clear-period", "n_clicks"),
     State("store-filters", "data"),
+    State("store-filter-refresh", "data"),
     prevent_initial_call=True,
 )
-def update_resumen_dates(start_date, end_date, current_json):
-    import json as _json
-    try:
-        filters = _json.loads(current_json) if isinstance(current_json, str) else (current_json or {})
-    except Exception:
-        filters = {}
+def update_global_dates(start_date, end_date, _clear_clicks, current_json, refresh_count):
+    filters = _parse_filters(current_json)
     filters = dict(filters)
-    if start_date and end_date:
-        filters["rango"] = [start_date, end_date]
-    elif start_date is None and end_date is None:
-        if "rango" in filters:
-            filters.pop("rango", None)
-            return _json.dumps(filters)
-    else:
-        return no_update
-    return _json.dumps(filters)
+    next_refresh = (refresh_count or 0) + 1
 
-
-# ===== FACTURAS DATE FILTER =====
-@callback(
-    Output("facturas-time-bar", "style"),
-    Output("facturas-date-range", "min_date_allowed"),
-    Output("facturas-date-range", "max_date_allowed"),
-    Output("facturas-date-range", "start_date"),
-    Output("facturas-date-range", "end_date"),
-    Input("store-module", "data"),
-    Input("store-refresh", "data"),
-    State("store-facturas-rango", "data"),
-)
-def render_facturas_time_bar(module, _refresh, current_range):
-    hidden = {"display": "none"}
-    if str(module).strip().lower() != "facturas":
-        return hidden, None, None, None, None
-    df = _load_cached("facturas")
-    if df.empty or "_fecha" not in df.columns:
-        return hidden, None, None, None, None
-    fechas = pd.to_datetime(df["_fecha"], errors="coerce").dropna()
-    if fechas.empty:
-        return hidden, None, None, None, None
-    min_date = fechas.min().date().isoformat()
-    max_date = fechas.max().date().isoformat()
-    selected = current_range if isinstance(current_range, list) else []
-    start_date = selected[0] if len(selected) == 2 and selected[0] else min_date
-    end_date = selected[1] if len(selected) == 2 and selected[1] else max_date
-    visible = {"display": "inline-flex", "alignItems": "center"}
-    return visible, min_date, max_date, start_date, end_date
-
-
-@callback(
-    Output("store-facturas-rango", "data"),
-    Output("store-filters", "data", allow_duplicate=True),
-    Input("facturas-date-range", "start_date"),
-    Input("facturas-date-range", "end_date"),
-    State("store-facturas-rango", "data"),
-    State("store-filters", "data"),
-    prevent_initial_call=True,
-)
-def select_facturas_range(start_date, end_date, current_range, filters_json):
-    new = [start_date, end_date] if start_date and end_date else []
-    if new == (current_range or []):
-        return no_update, no_update
-    filters = _parse_filters(filters_json)
-    if new:
-        filters["rango"] = new
-    else:
+    if dash.ctx.triggered_id == "btn-clear-period" or (start_date is None and end_date is None):
         filters.pop("rango", None)
-    return new, json.dumps(filters)
+        return json.dumps(filters), [], next_refresh
+
+    if not (start_date and end_date):
+        return no_update, no_update, no_update
+
+    try:
+        start_iso = pd.Timestamp(start_date).date().isoformat()
+        end_iso = pd.Timestamp(end_date).date().isoformat()
+        if pd.Timestamp(start_iso) > pd.Timestamp(end_iso):
+            return no_update, no_update, no_update
+    except (TypeError, ValueError):
+        return no_update, no_update, no_update
+
+    filters["rango"] = [start_iso, end_iso]
+    return json.dumps(filters), [start_iso, end_iso], next_refresh
+
+
 
 # ===== BODEGA BAR CALLBACK (Inventario) =====
 @callback(
@@ -884,11 +904,13 @@ def apply_global_filters(n_clicks, asesor, estado, linea, sublinea, filters_json
     Output("store-pareto-canal", "data", allow_duplicate=True),
     Output("store-facturas-rango", "data", allow_duplicate=True),
     Output("store-bodega-filter", "data", allow_duplicate=True),
+    Output("store-filter-refresh", "data", allow_duplicate=True),
     Input("btn-reset-global-filters", "n_clicks"),
+    State("store-filter-refresh", "data"),
     prevent_initial_call=True,
 )
-def reset_global_filters(n_clicks):
-    return json.dumps({}), "TODOS", [], "[]"
+def reset_global_filters(n_clicks, refresh_count):
+    return json.dumps({}), "TODOS", [], "[]", (refresh_count or 0) + 1
 
 
 @callback(
@@ -943,9 +965,6 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
             except: filters = {}
         if not isinstance(filters, dict):
             filters = {}
-        if module == "facturas" and isinstance(facturas_range, list) and len(facturas_range) == 2:
-            filters = dict(filters)
-            filters["rango"] = facturas_range
         if module == "inventario":
             filters = {k: v for k, v in filters.items() if k not in ("rango", "asesor", "estado")}
 
@@ -1454,14 +1473,16 @@ def show_clear_confirm(n):
     Output("store-pareto-canal", "data", allow_duplicate=True),
     Output("store-facturas-rango", "data", allow_duplicate=True),
     Output("store-bodega-filter", "data", allow_duplicate=True),
+    Output("store-filter-refresh", "data", allow_duplicate=True),
     Input("confirm-clear", "submit_n_clicks"),
     State("store-clear", "data"),
+    State("store-filter-refresh", "data"),
     prevent_initial_call=True,
 )
-def execute_clear_confirmed(submit_n, clear_count):
+def execute_clear_confirmed(submit_n, clear_count, filter_refresh):
     import json
     if not submit_n:
-        return no_update, no_update, no_update, no_update
+        return no_update, no_update, no_update, no_update, no_update, no_update, no_update
     _clear_cache()
     clear_local_cache()
     return (
@@ -1471,6 +1492,7 @@ def execute_clear_confirmed(submit_n, clear_count):
         "TODOS",
         [],
         "[]",
+        (filter_refresh or 0) + 1,
     )
 
 @callback(
@@ -1690,6 +1712,7 @@ def crossfilter_asesor(click_part, click_rank, current_json):
     Output("store-pareto-canal", "data", allow_duplicate=True),
     Output("store-facturas-rango", "data", allow_duplicate=True),
     Output("store-bodega-filter", "data", allow_duplicate=True),
+    Output("store-filter-refresh", "data", allow_duplicate=True),
     Input("clear-filter-asesor", "n_clicks"),
     Input("clear-filter-canal", "n_clicks"),
     Input("clear-filter-rango", "n_clicks"),
@@ -1700,12 +1723,14 @@ def crossfilter_asesor(click_part, click_rank, current_json):
     State("store-filters", "data"),
     State("store-facturas-rango", "data"),
     State("store-bodega-filter", "data"),
+    State("store-filter-refresh", "data"),
     prevent_initial_call=True,
 )
 def clear_filter_chip(*args):
-    filters_json = args[-3]
-    facturas_range = args[-2]
-    bodega_filter = args[-1]
+    filters_json = args[-4]
+    facturas_range = args[-3]
+    bodega_filter = args[-2]
+    filter_refresh = args[-1]
     triggered = dash.ctx.triggered_id
     filters = _parse_filters(filters_json)
     if triggered == "clear-filter-canal":
@@ -1720,7 +1745,7 @@ def clear_filter_chip(*args):
         filters.pop(triggered.replace("clear-filter-", ""), None)
     elif triggered == "clear-filter-bodega":
         bodega_filter = "[]"
-    return json.dumps(filters), pareto, facturas_range, bodega_filter
+    return json.dumps(filters), pareto, facturas_range, bodega_filter, (filter_refresh or 0) + 1
 
 
 @callback(
