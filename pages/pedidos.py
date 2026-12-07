@@ -208,10 +208,10 @@ def pagina_resumen(data):
     children = [section_title("Resumen Ejecutivo", "Pedidos - Indicadores principales")]
 
     kpi_row = dbc.Row([
-        dbc.Col(kpi_card("Valor Total", fmt_p(vp), fmt_pm(vp), color=BLUE), width=12, sm=6, lg=3),
+        dbc.Col(kpi_card("Valor Pendiente", fmt_p(vp), fmt_pm(vp), color=BLUE), width=12, sm=6, lg=3),
         dbc.Col(kpi_card("Pedidos", f"{total_pedidos:,}", f"{cant_pedida:,.0f} unidades", color=NAVY), width=12, sm=6, lg=3),
         dbc.Col(kpi_card("Clientes Activos", f"{total_clientes}", f"{num_asesores} asesores", color=NAVY), width=12, sm=6, lg=3),
-        dbc.Col(kpi_card("Valor Pendiente", fmt_p(vp), f"{pct_pend:.2f}% del pedido", color=AMBER), width=12, sm=6, lg=3),
+        dbc.Col(kpi_card("Unidades Pendientes", f"{cant_pendiente:,.0f} und", f"{pct_pend:.2f}% de unidades pedidas", color=AMBER), width=12, sm=6, lg=3),
     ], className="mb-4 g-3")
     children.append(kpi_row)
 
