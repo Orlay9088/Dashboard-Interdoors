@@ -1527,3 +1527,78 @@ button.is-loading {
     max-width: 100%;
     overflow-x: auto;
 }
+
+/* ===== DIMENSIONES DE LECTURA ===== */
+#page-content .kpi-card {
+    min-height: 148px;
+    padding: 16px 18px 18px !important;
+    overflow: hidden;
+}
+#page-content .kpi-card > div:nth-child(3) {
+    min-width: 0;
+    line-height: 1.2;
+}
+#page-content .kpi-card > div:nth-child(3) > span:first-child {
+    display: inline-block;
+    max-width: 100%;
+    font-size: clamp(1.3rem, 1.55vw, 1.65rem) !important;
+    line-height: 1.18 !important;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+}
+#page-content .row:has(> [class*="col-"] > .kpi-card) {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 1rem;
+}
+#page-content .row:has(.chart-details) {
+    --bs-gutter-x: 1.5rem;
+    --bs-gutter-y: 1.5rem;
+}
+#page-content .chart-details,
+#page-content .chart-panel {
+    min-width: 0;
+    width: 100%;
+}
+#page-content .chart-details .js-plotly-plot,
+#page-content .chart-details .plot-container {
+    max-width: 100%;
+}
+@media (min-width: 769px) and (max-width: 1499px) {
+    #page-content .row > .col-lg-3:has(> .kpi-card) {
+        flex: 0 0 50%;
+        width: 50%;
+        max-width: 50%;
+    }
+    #page-content .row:has(.chart-details) > .col-lg-6 {
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: 100%;
+    }
+}
+@media (min-width: 769px) and (max-width: 1199px) {
+    #page-content .row > .col-lg-4:has(> .kpi-card) {
+        flex: 0 0 50%;
+        width: 50%;
+        max-width: 50%;
+    }
+}
+@media (max-width: 768px) {
+    #page-content .kpi-card {
+        min-height: 132px;
+    }
+    #page-content .kpi-card > div:nth-child(3) > span:first-child {
+        font-size: 1.45rem !important;
+    }
+    #page-content .row:has(.chart-details) {
+        --bs-gutter-y: 1rem;
+    }
+}
+@media (max-width: 520px) {
+    #page-content .kpi-card {
+        min-height: 124px;
+        padding: 14px 16px !important;
+    }
+    #page-content .kpi-card > div:nth-child(3) > span:first-child {
+        font-size: clamp(1.25rem, 6vw, 1.5rem) !important;
+    }
+}
