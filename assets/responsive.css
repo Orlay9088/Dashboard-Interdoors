@@ -85,6 +85,28 @@ body {
     margin: 22px 0;
 }
 
+.kpi-card {
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.data-quality-alert,
+.data-stale-alert {
+    border-left: 4px solid var(--id-yellow);
+    border-radius: 10px;
+}
+
+.content-area .dash-spreadsheet-container .dash-spreadsheet-inner td,
+.content-area .dash-spreadsheet-container .dash-spreadsheet-inner th {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .content-area .dash-spreadsheet-container .dash-spreadsheet-inner tr:hover td {
+        background-color: rgba(105, 133, 214, 0.06) !important;
+    }
+}
+
 .app-header {
     display: flex;
     align-items: center;
