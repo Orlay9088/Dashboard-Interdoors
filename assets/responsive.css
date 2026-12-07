@@ -76,6 +76,8 @@ body {
     border: 1px solid #e5e7eb;
     box-shadow: 0 4px 14px rgba(50, 50, 50, 0.05);
     padding: 10px;
+    overflow-x: auto;
+    font-variant-numeric: tabular-nums;
 }
 .content-area hr {
     border-color: #d7d9dd;
@@ -533,6 +535,14 @@ body {
 }
 
 
+
+@media (hover: hover) and (pointer: fine) {
+    .chart-details > summary:hover {
+        color: var(--id-darkgray);
+        background: rgba(243, 198, 21, 0.10);
+    }
+}
+
 /* ===== ACCESSIBLE INTERACTION STATES ===== */
 .filter-btn:focus-visible,
 .nav-btn:focus-visible,
@@ -699,12 +709,17 @@ button.is-loading {
     overflow: hidden;
 }
 .chart-details > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
     list-style: none;
     cursor: pointer;
-    padding: 12px 16px;
+    padding: 10px 16px;
     color: var(--id-navy);
     font-size: 0.82rem;
     font-weight: 700;
+    touch-action: manipulation;
+    transition: background-color 160ms ease, color 160ms ease;
 }
 .chart-details > summary::-webkit-details-marker {
     display: none;
@@ -718,6 +733,7 @@ button.is-loading {
 }
 .chart-details[open] > summary {
     border-bottom: 1px solid #eef0f3;
+    background: rgba(105, 133, 214, 0.06);
 }
 .chart-details[open] > summary::before {
     transform: rotate(90deg);
