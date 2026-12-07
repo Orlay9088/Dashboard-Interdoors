@@ -213,8 +213,11 @@ def load_all_from_firestore():
             results[tipo] = (0, "sin datos en la nube")
             continue
         try:
+            meta = _get_firestore_meta(tipo)
             save_local(df, tipo)
-            save_upload_meta(tipo, get_last_files().get(tipo, ""), len(df))
+            filename = str(meta.get("filename") or get_last_files().get(tipo, "") or "Firestore")
+            records = int(meta.get("registros") or len(df))
+            save_upload_meta(tipo, filename, records, meta.get("fecha"))
             successful += 1
             results[tipo] = (len(df), "ok")
         except Exception as e:
@@ -293,18 +296,29 @@ def try_load(tipo):
     return pd.DataFrame(), "local"
 
 
-def _load_from_firestore_chunked(tipo):
+def _get_firestore_meta(tipo):
     _, db = _firestore_client()
     if not db:
-        return pd.DataFrame()
+        return {}
     try:
         meta_doc = db.collection(f"{tipo}_chunks").document("meta").get(timeout=5)
-        if not meta_doc.exists:
-            return pd.DataFrame()
-        count = meta_doc.to_dict().get("count", 0)
+        return meta_doc.to_dict() if meta_doc.exists else {}
+    except Exception:
+        return {}
+
+
+def _load_from_firestore_chunked(tipo):
+    meta = _get_firestore_meta(tipo)
+    if not meta:
+        return pd.DataFrame()
+    try:
+        count = int(meta.get("count", 0) or 0)
         if count <= 0:
             return pd.DataFrame()
         parts = []
+        _, db = _firestore_client()
+        if not db:
+            return pd.DataFrame()
         for idx in range(count):
             doc = db.collection(f"{tipo}_chunks").document(f"chunk_{idx}").get(timeout=5)
             if doc.exists:
@@ -340,11 +354,13 @@ def save_to_firestore(df, tipo, filename=""):
 
 
 def load_from_firestore(tipo):
+    meta = _get_firestore_meta(tipo)
     df = _load_from_firestore_chunked(tipo)
     if df is not None and not df.empty:
         save_local(df, tipo)
-        previous_file = get_last_files().get(tipo, "")
-        save_upload_meta(tipo, previous_file or "Firestore", len(df))
+        filename = str(meta.get("filename") or get_last_files().get(tipo, "") or "Firestore")
+        records = int(meta.get("registros") or len(df))
+        save_upload_meta(tipo, filename, records, meta.get("fecha"))
     return df
 
 
@@ -397,21 +413,42 @@ def clear_firestore_data():
             pass
 
 
-def save_upload_meta(tipo, filename, records):
-    """Guarda metadatos de cada upload para saber antiguedad de los datos."""
+def _normalize_meta_datetime(value):
+    if not value:
+        return datetime.now().isoformat()
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if parsed.tzinfo is not None:
+            parsed = parsed.astimezone(LOCAL_TIMEZONE).replace(tzinfo=None)
+        return parsed.isoformat()
+    except Exception:
+        return datetime.now().isoformat()
+
+
+def save_upload_meta(tipo, filename, records, timestamp=None):
+    """Guarda metadata de origen, fecha y cantidad de registros."""
     meta = _load_json(META_FILE, {})
     meta[tipo] = {
-        "fecha": datetime.now().isoformat(),
+        "fecha": _normalize_meta_datetime(timestamp),
         "archivo": filename,
-        "registros": records,
+        "registros": int(records or 0),
     }
     _save_json(META_FILE, meta)
 
 
-def get_upload_age_hours(tipo):
-    """Devuelve cuantas horas pasaron desde el ultimo upload del tipo."""
+def get_upload_meta(tipo):
     meta = _load_json(META_FILE, {})
     info = meta.get(tipo, {})
+    return {
+        "fecha": info.get("fecha", ""),
+        "archivo": info.get("archivo", ""),
+        "registros": int(info.get("registros", 0) or 0),
+    }
+
+
+def get_upload_age_hours(tipo):
+    """Devuelve cuantas horas pasaron desde el ultimo upload del tipo."""
+    info = get_upload_meta(tipo)
     fecha_str = info.get("fecha", "")
     if not fecha_str:
         return None
