@@ -12,7 +12,6 @@ import dash
 from dash import dcc, html, Input, Output, State, callback, no_update
 from dash.dependencies import ALL
 import dash_bootstrap_components as dbc
-import dash_mantine_components as dmc
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -179,7 +178,7 @@ def _build_filter_banner(filters, pareto_canal, bodega_filter):
         chips.append(html.Span([
             html.Span(f"{label}: ", style={"fontWeight": "bold", "color": NAVY}),
             html.Span(value, style={"color": BLUE}),
-            html.Button("×", id=btn_id, className="filter-chip-remove",
+            html.Button("×", id={"type": "clear-filter", "name": btn_id.removeprefix("clear-filter-")}, className="filter-chip-remove",
                         style={
                             "background": "none", "border": "none", "cursor": "pointer",
                             "color": GRAY, "fontSize": "1rem", "fontWeight": "bold",
@@ -205,6 +204,19 @@ def _build_filter_banner(filters, pareto_canal, bodega_filter):
             "background": "rgba(105, 133, 214, 0.08)", "border": f"1px solid {BLUE}",
             "borderRadius": "10px",
         },
+    )
+
+
+def _status_alert(children, title=None, color="yellow", variant=None,
+                  withCloseButton=False, className=None):
+    """Aviso compatible con los componentes Bootstrap del panel."""
+    body = [html.Strong(title, className="d-block mb-1")] if title else []
+    body.extend(children if isinstance(children, list) else [children])
+    return dbc.Alert(
+        body,
+        color={"yellow": "warning", "red": "danger", "green": "success"}.get(color, color),
+        dismissable=withCloseButton,
+        className=className,
     )
 
 
@@ -243,10 +255,10 @@ def _build_data_quality_notice(df, module):
 
     if not issues:
         return None
-    return dmc.Alert([
+    return _status_alert([
         html.Div("La información se puede consultar, pero requiere revisión."),
         html.Div("; ".join(issues) + ".", className="small mt-1"),
-        html.Div("Consulta la página Auditoría para ver el detalle.", className="small mt-1"),
+        html.Div("Revisa el archivo de origen antes de interpretar estos indicadores.", className="small mt-1"),
     ], title=f"Revisión de datos — {MODULES.get(module, {}).get('label', module)}",
        color="yellow", variant="light", withCloseButton=False, className="data-quality-alert mb-3")
 # ============================================================
@@ -254,7 +266,7 @@ def _build_data_quality_notice(df, module):
 # ============================================================
 app = dash.Dash(
     __name__,
-    external_stylesheets=[dbc.themes.BOOTSTRAP, dmc.styles.DATES],
+    external_stylesheets=[dbc.themes.BOOTSTRAP],
     title="Dashboard Interdoors",
     suppress_callback_exceptions=True,
 )
@@ -275,16 +287,14 @@ MODULES = {
         "resumen": "Resumen", "participacion": "Participacion",
         "pareto": "Pareto", "ranking": "Ranking", "embudo": "Embudo",
         "heatmap": "Heatmap", "proyeccion": "Proyeccion", "detalle": "Detalle",
-        "auditoria": "Auditoria",
     }},
     "facturas": {"label": "FACTURACION", "color": GREEN, "pages": {
         "resumen_ventas": "Resumen", "margenes": "Margenes",
         "mix_producto": "Mix Producto", "precio_promedio": "Precio Prom.",
-        "auditoria": "Auditoria",
     }},
     "inventario": {"label": "INVENTARIO", "color": AMBER, "pages": {
         "resumen_stock": "Resumen", "por_bodega": "Por Bodega",
-        "criticos": "Criticos", "auditoria": "Auditoria",
+        "criticos": "Criticos",
     }},
 }
 
@@ -621,8 +631,9 @@ def render_nav_bar(module, page):
             className="nav-btn" + (" active" if active else ""),
             **{"aria-current": "page" if active else None},
         ))
-    module_label = {"pedidos": "Pedidos", "facturas": "Facturación",
-                    "inventario": "Inventario"}[module]
+    module_label = ("Todos los módulos" if page == "home" else
+                    {"pedidos": "Pedidos", "facturas": "Facturación",
+                     "inventario": "Inventario"}[module])
     page_label = mod_info["pages"][page]
     return (
         html.Nav(buttons, className="page-tabs", **{"aria-label": "Vistas del módulo"}),
@@ -641,7 +652,7 @@ def render_nav_bar(module, page):
 def render_canal_bar(module, page, pareto_canal, _refresh):
     module = str(module).strip().lower()
     page = str(page).strip().lower()
-    if module not in ("pedidos", "facturas") or (module == "pedidos" and page == "resumen"):
+    if module not in ("pedidos", "facturas"):
         return None
     df = _load_cached(str(module).strip().lower())
     if df.empty:
@@ -658,43 +669,6 @@ def render_canal_bar(module, page, pareto_canal, _refresh):
         html.Span("Canal:", className="filter-label"),
         html.Span(buttons, className="filter-buttons"),
     ])
-
-
-# ===== RESUMEN FILTER BAR (Pedidos > Resumen) =====
-@callback(
-    Output("resumen-filter-bar", "children"),
-    Output("resumen-filter-bar", "style"),
-    Output("resumen-canal-dropdown", "value", allow_duplicate=True),
-    Input("store-module", "data"),
-    Input("store-page", "data"),
-    Input("store-refresh", "data"),
-    Input("store-clear", "data"),
-    Input("store-pareto-canal", "data"),
-    prevent_initial_call=True,
-)
-def render_resumen_filter_bar(module, page, _refresh, _clear, pareto_canal):
-    hidden = ([], {"display": "none"}, no_update)
-    if str(module).strip().lower() != "pedidos" or str(page).strip().lower() != "resumen":
-        return hidden
-    df = _load_cached("pedidos")
-    if df.empty:
-        return hidden
-
-    canales = ["TODOS"] + sorted(df["_canal"].dropna().unique().tolist()) if "_canal" in df.columns else ["TODOS"]
-    canal_val = pareto_canal if pareto_canal and pareto_canal in canales else "TODOS"
-
-    canal_dropdown = html.Div([
-        html.Label("Canal", htmlFor="resumen-canal-dropdown", className="filter-label"),
-        dcc.Dropdown(
-            id="resumen-canal-dropdown",
-            options=[{"label": c, "value": c} for c in canales],
-            value=canal_val,
-            clearable=False,
-            className="filter-dropdown",
-        ),
-    ], className="filter-group")
-
-    return html.Div([canal_dropdown]), {"display": "inline-flex"}, canal_val
 
 
 @callback(
@@ -758,17 +732,6 @@ def sync_global_dates(module, _refresh, _clear, _filter_refresh,
         f" · Seleccionado: {_format_ui_date(start_date)} — {_format_ui_date(end_date)}"
     )
     return {"display": "flex"}, min_date, max_date, start_date, end_date, status
-
-@callback(
-    Output("store-pareto-canal", "data", allow_duplicate=True),
-    Input("resumen-canal-dropdown", "value"),
-    prevent_initial_call=True,
-)
-def update_resumen_canal(canal):
-    if not canal or canal == "TODOS":
-        return "TODOS"
-    return canal
-
 
 @callback(
     Output("store-filters", "data", allow_duplicate=True),
@@ -988,12 +951,12 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
 
         df = _load_cached(module)
         if df.empty:
-            return dmc.Alert([html.Div(f"No hay datos para {mod_info['label']}."),
+            return _status_alert([html.Div(f"No hay datos para {mod_info['label']}."),
                              html.Div("Sube un archivo Excel en el panel lateral.", className="small mt-1")],
                             title="Sin Datos", color="yellow", withCloseButton=True)
         data = apply_filters(df, filters)
         if data.empty:
-            return dmc.Alert("Filtros no devuelven resultados.", title="Sin resultados", color="yellow")
+            return _status_alert("Filtros no devuelven resultados.", title="Sin resultados", color="yellow")
 
         data = _apply_special_filters(data, module, page, pareto_canal, bodega_filter)
 
@@ -1009,7 +972,7 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
         }
         func = page_funcs.get(module, {}).get(page)
         if not func:
-            return dmc.Alert(f"Pagina no encontrada", title="Error", color="red")
+            return _status_alert(f"Pagina no encontrada", title="Error", color="red")
         try:
             if func is pagina_home:
                 content = func(data, canal=pareto_canal)
@@ -1023,7 +986,7 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
             if is_data_stale(module):
                 age = get_upload_age_hours(module)
                 age_text = f" hace {int(age / 24)} dias" if age is not None else ""
-                notice = dmc.Alert(
+                notice = _status_alert(
                     f"Actualiza los datos de {mod_info['label']}{age_text}. La actualizacion semanal es cada viernes desde las 6:00 a. m.",
                     title="Actualizacion pendiente",
                     color="yellow", variant="light", withCloseButton=False,
@@ -1034,12 +997,12 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
                 content = [banner] + (content if isinstance(content, list) else [content])
             return html.Div(content)
         except Exception as e:
-            return dmc.Alert([html.Div(f"Error: {module}/{page}", style={"fontWeight":"bold"}),
+            return _status_alert([html.Div(f"Error: {module}/{page}", style={"fontWeight":"bold"}),
                              html.Div(str(e), className="small text-muted mt-1"),
                              html.Div(traceback.format_exc().replace("\n","<br>"), style={"fontSize":"0.6rem","maxHeight":"150px","overflow":"auto"})],
                             title="Error de Pagina", color="red", withCloseButton=True)
     except Exception as e:
-        return dmc.Alert([html.Div("ERROR GLOBAL", style={"fontWeight":"bold", "color": RED, "fontSize":"1.2rem"}),
+        return _status_alert([html.Div("ERROR GLOBAL", style={"fontWeight":"bold", "color": RED, "fontSize":"1.2rem"}),
                          html.Div(str(e), style={"fontSize":"0.7rem", "color": RED}),
                          html.Div(traceback.format_exc().replace("\n","<br>"), style={"fontSize":"0.55rem","maxHeight":"200px","overflow":"auto","fontFamily":"monospace"})],
                         title="Error Critico en Dashboard", color="red", withCloseButton=True)
@@ -1312,7 +1275,7 @@ def switch_module(*args):
     if current_page in pages:
         page = current_page
     else:
-        page = list(pages.keys())[0]
+        page = "resumen" if module == "pedidos" else list(pages.keys())[0]
     return module, page, "", ""
 
 
@@ -1620,7 +1583,7 @@ def verify_model(n, api_key, model):
 def navigate_buttons(n_clicks, current_page):
     ctx = dash.ctx
     triggered = ctx.triggered_id
-    if not isinstance(triggered, dict):
+    if not isinstance(triggered, dict) or not any(item.get("value") for item in ctx.triggered):
         return no_update, no_update
     page = str(triggered.get("page") or "").strip().lower()
     if not page or page == str(current_page or "").strip().lower():
@@ -1665,7 +1628,7 @@ def select_pareto_canal(n_clicks, current, filters_json):
 def home_navigate_module(n_clicks):
     ctx = dash.ctx
     triggered = ctx.triggered_id
-    if not isinstance(triggered, dict):
+    if not isinstance(triggered, dict) or not any(item.get("value") for item in ctx.triggered):
         return no_update, no_update
     module = str(triggered.get("mod") or "pedidos").strip().lower()
     page = str(triggered.get("page") or "resumen").strip().lower()
@@ -1731,40 +1694,33 @@ def crossfilter_asesor(click_part, click_rank, current_json):
     Output("store-facturas-rango", "data", allow_duplicate=True),
     Output("store-bodega-filter", "data", allow_duplicate=True),
     Output("store-filter-refresh", "data", allow_duplicate=True),
-    Input("clear-filter-asesor", "n_clicks"),
-    Input("clear-filter-canal", "n_clicks"),
-    Input("clear-filter-rango", "n_clicks"),
-    Input("clear-filter-estado", "n_clicks"),
-    Input("clear-filter-linea", "n_clicks"),
-    Input("clear-filter-sublinea", "n_clicks"),
-    Input("clear-filter-bodega", "n_clicks"),
+    Input({"type": "clear-filter", "name": ALL}, "n_clicks"),
     State("store-filters", "data"),
     State("store-facturas-rango", "data"),
     State("store-bodega-filter", "data"),
     State("store-filter-refresh", "data"),
     prevent_initial_call=True,
 )
-def clear_filter_chip(*args):
-    filters_json = args[-4]
-    facturas_range = args[-3]
-    bodega_filter = args[-2]
-    filter_refresh = args[-1]
+def clear_filter_chip(n_clicks, filters_json, facturas_range, bodega_filter, filter_refresh):
     triggered = dash.ctx.triggered_id
+    if not isinstance(triggered, dict) or not any(n_clicks or []):
+        return (no_update,) * 5
+    name = triggered.get("name")
     filters = _parse_filters(filters_json)
-    if triggered == "clear-filter-canal":
+    pareto = no_update
+    if name == "canal":
         filters.pop("canal", None)
         pareto = "TODOS"
-    else:
-        pareto = no_update
-    if triggered in {"clear-filter-rango"}:
+    elif name == "rango":
         filters.pop("rango", None)
         facturas_range = []
-    elif triggered in {"clear-filter-asesor", "clear-filter-estado", "clear-filter-linea", "clear-filter-sublinea"}:
-        filters.pop(triggered.replace("clear-filter-", ""), None)
-    elif triggered == "clear-filter-bodega":
+    elif name in {"asesor", "estado", "linea", "sublinea"}:
+        filters.pop(name, None)
+    elif name == "bodega":
         bodega_filter = "[]"
+    else:
+        return (no_update,) * 5
     return json.dumps(filters), pareto, facturas_range, bodega_filter, (filter_refresh or 0) + 1
-
 
 @callback(
     Output("sidebar-toggle", "style"),
