@@ -629,3 +629,50 @@ button.is-loading {
     background: #ffffff;
     color: var(--id-navy);
 }
+
+/* ===== CAPA DE AUDITORIA ===== */
+.audit-intro {
+    background: #ffffff;
+    border-left: 4px solid var(--id-yellow);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    color: var(--id-navy);
+    font-size: 0.78rem;
+}
+.audit-panel {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(50, 50, 50, 0.05);
+}
+.audit-summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 13px 16px;
+    color: var(--id-navy);
+    font-weight: 800;
+    font-size: 0.82rem;
+    border-left: 4px solid var(--id-blue);
+}
+.audit-summary::-webkit-details-marker {
+    display: none;
+}
+.audit-summary::before {
+    content: "▸";
+    color: var(--id-yellow);
+    margin-right: 8px;
+}
+.audit-panel[open] .audit-summary {
+    border-bottom: 1px solid #eef0f3;
+}
+.audit-panel[open] .audit-summary::before {
+    content: "▾";
+}
+.audit-panel .dash-table-container {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
