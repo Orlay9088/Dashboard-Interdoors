@@ -736,7 +736,7 @@ button.is-loading {
     border-top: 1px solid #eef0f3;
 }
 .filter-count {
-    color: #64748b;
+    color: var(--id-navy);
     font-size: 0.68rem;
     font-weight: 700;
     white-space: nowrap;
