@@ -33,7 +33,8 @@ def collapsible_graph(title, figure, open=True, style=None, id=None, accent="#69
         "paddingLeft": "12px",
     }
     return html.Details([
-        html.Summary(title, className="chart-summary", style=summary_style),
+        html.Summary(title, className="chart-summary", style=summary_style,
+                     title=f"Mostrar u ocultar {title}"),
         graph_png(figure=figure, style=style, id=id),
     ], open=open, className="chart-details")
 
@@ -150,7 +151,7 @@ def kpi_card(label, value, sub="", color=None, icon=None, delta=None):
             delta_html,
         ]),
         html.Div(sub, style={"fontSize": "0.7rem", "color": SLATE, "marginTop": "4px"}) if sub else "",
-    ], style={
+    ], className="kpi-card", style={
         "background": "white", "borderRadius": "10px",
         "padding": "16px 18px 18px 18px",
         "border": "1px solid #E5E7EB",
