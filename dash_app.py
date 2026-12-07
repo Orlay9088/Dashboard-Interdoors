@@ -22,7 +22,7 @@ from etl.detector import detectar_tipo
 from etl.normalizer import normalizar
 from etl.processor import procesar as procesar_etl
 
-from firebase_config import try_load, try_save, get_metadata, load_local, clear_local_cache, load_from_firestore, save_local, save_upload_meta, get_last_files
+from firebase_config import try_load, try_save, get_metadata, load_local, clear_local_cache, load_from_firestore, save_local, save_upload_meta, get_last_files, get_upload_meta
 from analysis import generar_analisis, generar_con_gemini, generar_con_opencode
 from pages.pedidos import (
     pagina_home, pagina_resumen, pagina_participacion, pagina_pareto,
@@ -1176,15 +1176,41 @@ def update_badges_and_sidebar(_refresh, _clear):
     Input("store-refresh", "data"),
 )
 def update_last_file(module, _refresh):
-    from firebase_config import get_last_files
+    from firebase_config import get_upload_meta
     module = str(module).strip().lower()
     if module not in MODULES:
         module = "pedidos"
-    files = get_last_files()
-    fname = files.get(module, "")
-    if fname:
-        return f"Ultimo: {fname}"
-    return ""
+
+    info = get_upload_meta(module)
+    if not info.get("registros") and not info.get("archivo"):
+        try:
+            _load_cached(module)
+            info = get_upload_meta(module)
+        except Exception:
+            pass
+
+    try:
+        records = int(info.get("registros") or 0)
+    except Exception:
+        records = 0
+    filename = str(info.get("archivo") or "")
+    fecha = str(info.get("fecha") or "")
+    if not records and not filename and not fecha:
+        return ""
+
+    if fecha:
+        try:
+            fecha_text = datetime.fromisoformat(fecha.replace("Z", "+00:00")).strftime("%d/%m/%Y %H:%M")
+        except Exception:
+            fecha_text = fecha[:16].replace("T", " ")
+    else:
+        fecha_text = "sin fecha"
+
+    return html.Div([
+        html.Div(f"Origen: {filename or 'Firestore'}", style={"color": "#93c5fd"}),
+        html.Div(f"Actualizado: {fecha_text} · {records:,} registros",
+                 style={"color": "#94a3b8", "fontSize": "0.7rem"}),
+    ])
 
 
 # Sidebar: update upload section title
