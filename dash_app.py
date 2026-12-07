@@ -159,13 +159,14 @@ def _build_filter_banner(filters, pareto_canal, bodega_filter):
         chips.append(html.Span([
             html.Span(f"{label}: ", style={"fontWeight": "bold", "color": NAVY}),
             html.Span(value, style={"color": BLUE}),
-            html.Button("×", id=btn_id,
+            html.Button("×", id=btn_id, className="filter-chip-remove",
                         style={
                             "background": "none", "border": "none", "cursor": "pointer",
                             "color": GRAY, "fontSize": "1rem", "fontWeight": "bold",
                             "padding": "0 6px", "marginLeft": "6px", "lineHeight": "1",
                         },
-                        title=f"Quitar filtro de {label}"),
+                        title=f"Quitar filtro de {label}",
+                        **{"aria-label": f"Quitar filtro de {label}"}),
         ], style={
             "display": "inline-flex", "alignItems": "center",
             "background": "rgba(105, 133, 214, 0.10)", "border": f"1px solid {BLUE}",
@@ -174,7 +175,7 @@ def _build_filter_banner(filters, pareto_canal, bodega_filter):
         }))
 
     return html.Div(
-        [html.Span("Filtros activos: ", style={"fontWeight": "600", "color": "#475569", "fontSize": "0.8rem", "marginRight": "4px"})] + chips,
+        [html.Span("Filtros activos:", style={"fontWeight": "700", "color": GRAY, "fontSize": "0.8rem", "marginRight": "4px"})] + chips,
         style={
             "display": "flex", "flexWrap": "wrap", "alignItems": "center",
             "gap": "4px", "marginBottom": "12px", "padding": "8px 12px",
@@ -433,11 +434,12 @@ app.layout = html.Div([
             html.Div(id="filter-bar", className="filter-toolbar", children=[
                 html.Div([
                     html.Div([
-                        html.Div("FILTROS DE ANÁLISIS", className="filter-toolbar-kicker"),
-                        html.Div("Define el alcance de la información que quieres revisar.", className="filter-toolbar-title"),
+                        html.Div("Filtros de análisis", className="filter-toolbar-kicker"),
+                        html.Div("Selecciona periodo, canal y responsable para enfocar la revisión.", className="filter-toolbar-title"),
                     ], className="filter-toolbar-heading"),
                     html.Div([
-                        html.Div(id="filter-count", className="filter-count"),
+                        html.Div(id="filter-count", className="filter-count",
+                                 **{"aria-live": "polite", "aria-atomic": "true"}),
                         dbc.Button("Aplicar filtros", id="btn-apply-global-filters",
                                    color="primary", size="sm", className="filter-action-primary"),
                         dbc.Button("Limpiar filtros", id="btn-reset-global-filters",
@@ -452,6 +454,8 @@ app.layout = html.Div([
                         dcc.DatePickerRange(
                             id="resumen-date-range",
                             display_format="DD/MM/YYYY",
+                            start_date_placeholder_text="Fecha inicial",
+                            end_date_placeholder_text="Fecha final",
                             clearable=True,
                         ),
                     ], id="resumen-date-group", className="filter-group", style={"display": "none"}),
@@ -460,11 +464,13 @@ app.layout = html.Div([
                         dcc.DatePickerRange(
                             id="facturas-date-range",
                             display_format="DD/MM/YYYY",
+                            start_date_placeholder_text="Fecha inicial",
+                            end_date_placeholder_text="Fecha final",
                             clearable=True,
                         ),
                     ], style={"display": "none"}),
                     html.Div([
-                        html.Span("Asesor", className="filter-label"),
+                        html.Label("Asesor", htmlFor="global-filter-asesor", className="filter-label"),
                         dcc.Dropdown(
                             id="global-filter-asesor",
                             options=[{"label": "Todos", "value": "Todos"}],
@@ -478,21 +484,21 @@ app.layout = html.Div([
                     html.Summary("Más filtros", className="filter-advanced-summary"),
                     html.Div([
                         html.Div([
-                            html.Label("Estado", className="advanced-filter-label"),
+                            html.Label("Estado", htmlFor="global-filter-estado", className="advanced-filter-label"),
                             dcc.Dropdown(id="global-filter-estado",
                                          options=[{"label": "Todos", "value": "Todos"}],
                                          value="Todos", clearable=False,
                                          className="advanced-filter-dropdown"),
                         ], className="advanced-filter-control"),
                         html.Div([
-                            html.Label("Línea", className="advanced-filter-label"),
+                            html.Label("Línea", htmlFor="global-filter-linea", className="advanced-filter-label"),
                             dcc.Dropdown(id="global-filter-linea",
                                          options=[{"label": "Todos", "value": "Todos"}],
                                          value="Todos", clearable=False,
                                          className="advanced-filter-dropdown"),
                         ], className="advanced-filter-control"),
                         html.Div([
-                            html.Label("Sublínea", className="advanced-filter-label"),
+                            html.Label("Sublínea", htmlFor="global-filter-sublinea", className="advanced-filter-label"),
                             dcc.Dropdown(id="global-filter-sublinea",
                                          options=[{"label": "Todos", "value": "Todos"}],
                                          value="Todos", clearable=False,
