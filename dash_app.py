@@ -481,7 +481,7 @@ app.layout = html.Div([
                 ], className="filter-drawer-summary"),
                 html.Div([
                     html.Div([
-                        html.Div("Ajusta los criterios de la vista y aplica los filtros.",
+                        html.Div("Filtros organizados según el análisis de cada módulo.",
                                  className="filter-toolbar-title"),
                         html.Div([
                             dbc.Button("Aplicar filtros", id="btn-apply-global-filters",
@@ -495,7 +495,7 @@ app.layout = html.Div([
                     html.Div(id="resumen-filter-bar"),
                     html.Div([
                         html.Div([
-                            html.Div("Periodo de análisis", className="period-filter-title"),
+                            html.Div("1 · Periodo de análisis", className="period-filter-title"),
                             html.Div("Filtra pedidos y facturación sin perder el contexto.", className="period-filter-help"),
                         ], className="period-filter-copy"),
                         html.Div([
@@ -527,7 +527,7 @@ app.layout = html.Div([
                                  role="status", **{"aria-live": "polite"}),
                     ], id="global-date-group", className="filter-group period-filter", style={"display": "none"}),
                     html.Div([
-                        html.Label("Asesor", htmlFor="global-filter-asesor", className="filter-label"),
+                        html.Label("2 · Asesor responsable", htmlFor="global-filter-asesor", className="filter-label"),
                         dcc.Dropdown(
                             id="global-filter-asesor",
                             options=[{"label": "Todos", "value": "Todos"}],
@@ -538,24 +538,24 @@ app.layout = html.Div([
                     ], id="primary-filter-asesor", className="filter-group primary-filter-control"),
                 ], className="filter-primary-row"),
                 html.Details([
-                    html.Summary("Más filtros", className="filter-advanced-summary"),
+                    html.Summary("3 · Desgloses del módulo", className="filter-advanced-summary"),
                     html.Div([
                         html.Div([
-                            html.Label("Estado", htmlFor="global-filter-estado", className="advanced-filter-label"),
+                            html.Label("Estado del registro", htmlFor="global-filter-estado", className="advanced-filter-label"),
                             dcc.Dropdown(id="global-filter-estado",
                                          options=[{"label": "Todos", "value": "Todos"}],
                                          value="Todos", clearable=False,
                                          className="advanced-filter-dropdown"),
                         ], className="advanced-filter-control"),
                         html.Div([
-                            html.Label("Línea", htmlFor="global-filter-linea", className="advanced-filter-label"),
+                            html.Label("Línea de producto", htmlFor="global-filter-linea", className="advanced-filter-label"),
                             dcc.Dropdown(id="global-filter-linea",
                                          options=[{"label": "Todos", "value": "Todos"}],
                                          value="Todos", clearable=False,
                                          className="advanced-filter-dropdown"),
                         ], className="advanced-filter-control"),
                         html.Div([
-                            html.Label("Sublínea", htmlFor="global-filter-sublinea", className="advanced-filter-label"),
+                            html.Label("Sublínea de producto", htmlFor="global-filter-sublinea", className="advanced-filter-label"),
                             dcc.Dropdown(id="global-filter-sublinea",
                                          options=[{"label": "Todos", "value": "Todos"}],
                                          value="Todos", clearable=False,
@@ -807,7 +807,7 @@ def render_canal_bar(module, page, pareto_canal, _refresh):
             className="filter-btn" + (" active" if active else ""),
         ))
     return html.Div([
-        html.Span("Canal:", className="filter-label"),
+        html.Span("2 · Canal", className="filter-label"),
         html.Span(buttons, className="filter-buttons"),
     ])
 
@@ -930,7 +930,7 @@ def render_bodega_bar(module, _refresh, bodega_filter):
     if not isinstance(current_sel, list):
         current_sel = []
     return html.Div([
-        html.Label("Bodega", htmlFor="bodega-dropdown", className="filter-label"),
+        html.Label("2 · Bodega", htmlFor="bodega-dropdown", className="filter-label"),
         dcc.Dropdown(
             id="bodega-dropdown",
             options=bodega_options,
