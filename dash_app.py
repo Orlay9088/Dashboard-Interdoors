@@ -489,6 +489,8 @@ app.layout = html.Div([
                                        color="light", size="sm", className="filter-action-secondary"),
                         ], className="filter-toolbar-actions"),
                     ], className="filter-toolbar-header"),
+                html.Div(id="filter-action-status", className="filter-action-status",
+                         role="status", **{"aria-live": "polite"}),
                 html.Div([
                     html.Div(id="canal-bar"),
                     html.Div(id="resumen-filter-bar"),
@@ -891,9 +893,10 @@ def sync_global_dates(module, _refresh, _clear, _filter_refresh,
     Input("btn-clear-period", "n_clicks"),
     State("store-filters", "data"),
     State("store-filter-refresh", "data"),
+    State("store-module", "data"),
     prevent_initial_call=True,
 )
-def update_global_dates(start_date, end_date, _clear_clicks, current_json, refresh_count):
+def update_global_dates(start_date, end_date, _clear_clicks, current_json, refresh_count, module):
     filters = _parse_filters(current_json)
     filters = dict(filters)
     next_refresh = (refresh_count or 0) + 1
@@ -913,6 +916,15 @@ def update_global_dates(start_date, end_date, _clear_clicks, current_json, refre
     except (TypeError, ValueError):
         return no_update, no_update, no_update
 
+    # El rango completo representa "sin filtro". Esto evita que, tras limpiar,
+    # la sincronización de fechas vuelva a guardar el periodo completo como activo.
+    module = str(module or "").strip().lower()
+    if module in {"pedidos", "facturas"}:
+        min_date, max_date = _date_bounds(_load_cached(module))
+        if min_date and max_date and start_iso == min_date and end_iso == max_date:
+            filters.pop("rango", None)
+            return json.dumps(filters), [], next_refresh
+
     filters["rango"] = [start_iso, end_iso]
     return json.dumps(filters), [start_iso, end_iso], next_refresh
 
@@ -923,9 +935,10 @@ def update_global_dates(start_date, end_date, _clear_clicks, current_json, refre
     Output("bodega-bar", "children"),
     Input("store-module", "data"),
     Input("store-refresh", "data"),
+    Input("store-filter-refresh", "data"),
     State("store-bodega-filter", "data"),
 )
-def render_bodega_bar(module, _refresh, bodega_filter):
+def render_bodega_bar(module, _refresh, _filter_refresh, bodega_filter):
     if str(module).strip().lower() != "inventario":
         return None
     df = _load_cached("inventario")
@@ -1008,16 +1021,35 @@ def render_advanced_filter_options(module, _refresh, filters_json):
 
 @callback(
     Output("store-filters", "data", allow_duplicate=True),
+    Output("store-pareto-canal", "data", allow_duplicate=True),
+    Output("store-facturas-rango", "data", allow_duplicate=True),
+    Output("store-bodega-filter", "data", allow_duplicate=True),
+    Output("store-filter-refresh", "data", allow_duplicate=True),
+    Output("filter-action-status", "children"),
     Input("btn-apply-global-filters", "n_clicks"),
+    Input("btn-reset-global-filters", "n_clicks"),
     State("global-filter-asesor", "value"),
     State("global-filter-estado", "value"),
     State("global-filter-linea", "value"),
     State("global-filter-sublinea", "value"),
     State("store-filters", "data"),
+    State("store-filter-refresh", "data"),
+    State("store-module", "data"),
     prevent_initial_call=True,
 )
-def apply_global_filters(n_clicks, asesor, estado, linea, sublinea, filters_json):
-    filters = _parse_filters(filters_json)
+def handle_global_filter_actions(_apply_clicks, _reset_clicks, asesor, estado,
+                                 linea, sublinea, filters_json, refresh_count, module):
+    triggered = dash.ctx.triggered_id
+    next_refresh = (refresh_count or 0) + 1
+    if triggered == "btn-reset-global-filters":
+        return (
+            json.dumps({}), "TODOS", [], "[]", next_refresh,
+            f"Filtros limpiados. Mostrando todos los datos de {MODULE_LABELS.get(module, 'este módulo')}.",
+        )
+    if triggered != "btn-apply-global-filters":
+        return (no_update,) * 6
+
+    filters = dict(_parse_filters(filters_json))
     for key, value in (
         ("asesor", asesor), ("estado", estado),
         ("linea", linea), ("sublinea", sublinea),
@@ -1026,21 +1058,10 @@ def apply_global_filters(n_clicks, asesor, estado, linea, sublinea, filters_json
             filters[key] = value
         else:
             filters.pop(key, None)
-    return json.dumps(filters)
-
-
-@callback(
-    Output("store-filters", "data", allow_duplicate=True),
-    Output("store-pareto-canal", "data", allow_duplicate=True),
-    Output("store-facturas-rango", "data", allow_duplicate=True),
-    Output("store-bodega-filter", "data", allow_duplicate=True),
-    Output("store-filter-refresh", "data", allow_duplicate=True),
-    Input("btn-reset-global-filters", "n_clicks"),
-    State("store-filter-refresh", "data"),
-    prevent_initial_call=True,
-)
-def reset_global_filters(n_clicks, refresh_count):
-    return json.dumps({}), "TODOS", [], "[]", (refresh_count or 0) + 1
+    return (
+        json.dumps(filters), no_update, no_update, no_update, next_refresh,
+        f"Filtros aplicados a {MODULE_LABELS.get(module, 'este módulo')}.",
+    )
 
 
 @callback(

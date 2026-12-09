@@ -2072,3 +2072,26 @@ button.is-loading {
         min-width: 0;
     }
 }
+
+
+.filter-action-status {
+    min-height: 0;
+    padding: 0 16px;
+    color: #33533d;
+    font-size: .74rem;
+    font-weight: 600;
+}
+.filter-action-status:not(:empty) {
+    min-height: 34px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    background: #f2f7f0;
+    border-top: 1px solid #e1eadf;
+    border-bottom: 1px solid #e1eadf;
+}
+@media (max-width: 520px) {
+    .filter-action-status {
+        padding-inline: 12px;
+        line-height: 1.4;
+    }
+}
