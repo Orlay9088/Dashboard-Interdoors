@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# Data files (auto-generated)
+base/Base_Maestra_Pedidos.parquet
+base/Base_Maestra_Pedidos.xlsx
+base/backups/
+base/*.parquet
+base/.cache_meta.json
+base/.sync_counter.json
+base/.last_files.json
+entrada/*.xlsx
+salida/
+dashboard_data/
+logs/
+*.log
+error_log.txt
+
+# Environment
+.env
+.venv/
+venv/
+firebase-key.json
+dash_err.log
+dash_out.log
