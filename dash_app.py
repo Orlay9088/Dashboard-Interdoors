@@ -34,6 +34,7 @@ from pages.inventario import (
     pagina_resumen_stock, pagina_por_bodega, pagina_criticos,
 )
 from pages.auditoria import pagina_auditoria
+from notifications import MODULE_LABELS, inspect_module, excel_safe
 
 # ============================================================
 # CACHE
@@ -220,47 +221,6 @@ def _status_alert(children, title=None, color="yellow", variant=None,
     )
 
 
-def _build_data_quality_notice(df, module):
-    """Alerta solo cuando el conjunto completo tiene problemas de calidad."""
-    if df is None or df.empty:
-        return None
-    issues = []
-    required = {
-        "pedidos": [("_fecha", "fechas"), ("_documento", "documentos"), ("_cliente", "razones sociales"), ("_valor", "valores")],
-        "facturas": [("_fecha", "fechas"), ("_documento", "documentos"), ("_cliente", "razones sociales"), ("_valor", "valores")],
-        "inventario": [("_referencia", "referencias"), ("_bodega", "bodegas"), ("_cantidad", "existencias"), ("_valor", "valores")],
-    }.get(module, [])
-    for field, label in required:
-        if field not in df.columns:
-            issues.append(f"falta la columna de {label}")
-            continue
-        series = df[field]
-        missing = series.isna()
-        if not pd.api.types.is_numeric_dtype(series):
-            missing = missing | series.astype(str).str.strip().isin(["", "nan", "None", "NaT"])
-        count = int(missing.sum())
-        if count:
-            issues.append(f"{count:,} filas sin {label}")
-    if "_fecha" in df.columns:
-        invalid_dates = int(pd.to_datetime(df["_fecha"], errors="coerce").isna().sum())
-        if invalid_dates:
-            issues.append(f"{invalid_dates:,} fechas inválidas")
-    duplicates = int(df.duplicated().sum())
-    if duplicates:
-        issues.append(f"{duplicates:,} duplicados exactos")
-    if "_valor" in df.columns:
-        negatives = int((pd.to_numeric(df["_valor"], errors="coerce") < 0).sum())
-        if negatives:
-            issues.append(f"{negatives:,} valores negativos")
-
-    if not issues:
-        return None
-    return _status_alert([
-        html.Div("La información se puede consultar, pero requiere revisión."),
-        html.Div("; ".join(issues) + ".", className="small mt-1"),
-        html.Div("Revisa el archivo de origen antes de interpretar estos indicadores.", className="small mt-1"),
-    ], title=f"Revisión de datos — {MODULES.get(module, {}).get('label', module)}",
-       color="yellow", variant="light", withCloseButton=False, className="data-quality-alert mb-3")
 # ============================================================
 # APP SETUP
 # ============================================================
@@ -432,6 +392,34 @@ def build_sidebar():
                     id="sidebar", style=SIDEBAR_STYLE)
 
 
+def _notification_bell(scope, label):
+    """Campana persistente; cada módulo conserva su propio panel."""
+    return html.Details([
+        html.Summary([
+            html.Span([
+                html.Img(src="/assets/bell.svg", alt="", className="notification-icon"),
+                html.Span("0", id=f"notification-count-{scope}",
+                          className="notification-count"),
+            ], className="notification-icon-wrap"),
+            html.Span(label, className="notification-bell-label"),
+        ], className="notification-trigger",
+           **{"aria-label": "Novedades generales" if scope == "all" else f"Novedades de {label}"}),
+        html.Div([
+            html.Div([
+                html.H5("Novedades generales" if scope == "all" else f"Novedades de {label}",
+                        className="notification-panel-title"),
+                html.P("Hallazgos del archivo completo, independientes de los filtros.",
+                       className="notification-panel-help"),
+            ], className="notification-panel-header"),
+            html.Div(id=f"notification-list-{scope}",
+                     children=html.P("Revisando datos…", className="notification-empty")),
+            html.Button("Descargar novedades (.xlsx)",
+                        id=f"notification-download-{scope}",
+                        className="notification-download", disabled=True),
+        ], className="notification-panel"),
+    ], id=f"notifications-{scope}", className="notification-bell", open=False)
+
+
 app.layout = html.Div([
     dcc.Store(id="store-module", data="pedidos"),
     dcc.Store(id="store-page", data="resumen"),
@@ -445,6 +433,7 @@ app.layout = html.Div([
     dcc.Store(id="store-bodega-filter", data="[]"),
     dcc.Store(id="store-clear-confirm", data=False),
     dcc.Download(id="download-asesor"),
+    dcc.Download(id="download-notifications"),
     dcc.ConfirmDialog(
         id="confirm-clear",
         message="Esto limpiará todos los datos locales y la nube.\n\n¿Continuar?",
@@ -469,8 +458,16 @@ app.layout = html.Div([
                     html.Div("Explora los datos con los filtros de la vista.", className="app-header-meta"),
                 ], className="app-header-main"),
                 html.Div([
-                    html.Span("INTERDOORS", className="app-header-brand"),
-                    html.Span("Creando Hogares", className="app-header-slogan"),
+                    html.Div([
+                        html.Span("INTERDOORS", className="app-header-brand"),
+                        html.Span("Creando Hogares", className="app-header-slogan"),
+                    ], className="app-header-brand-wrap"),
+                    html.Div([
+                        _notification_bell("all", "General"),
+                        _notification_bell("pedidos", "Pedidos"),
+                        _notification_bell("facturas", "Facturación"),
+                        _notification_bell("inventario", "Inventario"),
+                    ], className="notification-toolbar"),
                 ], className="app-header-right"),
             ], id="app-header", className="app-header"),
             html.Div(id="nav-bar"),
@@ -640,6 +637,144 @@ def render_nav_bar(module, page):
         module_label,
         page_label,
     )
+
+def _get_notification_reports(include_records=False):
+    """Usa la misma fuente para las campanas y sus archivos Excel."""
+    from firebase_config import get_upload_age_hours, is_data_stale
+
+    reports = {}
+    for module in MODULES:
+        try:
+            data = _load_cached(module)
+            meta = get_upload_meta(module)
+            alerts, records = inspect_module(
+                module, data, meta,
+                stale=is_data_stale(module),
+                age_hours=get_upload_age_hours(module),
+                include_records=include_records,
+            )
+        except Exception:
+            alerts = [{
+                "module": module,
+                "module_label": MODULE_LABELS[module],
+                "code": "error_revision",
+                "title": "No se pudo revisar el módulo",
+                "detail": "Vuelve a consultar los datos o revisa el archivo origen.",
+                "count": None,
+                "file": "Sin archivo identificado",
+                "updated": "Sin fecha de carga",
+            }]
+            records = pd.DataFrame()
+        reports[module] = (alerts, records)
+    return reports
+
+
+def _notification_items(alerts, show_module=False):
+    if not alerts:
+        return html.P("Sin novedades detectadas.", className="notification-empty")
+    return html.Ul([
+        html.Li([
+            html.Div([
+                html.Strong(alert["title"]),
+                html.Span(alert["module_label"], className="notification-module-tag")
+                if show_module else None,
+            ], className="notification-item-heading"),
+            html.P(alert["detail"], className="notification-item-detail"),
+            html.Small(f"Origen: {alert['file']}", className="notification-item-source"),
+        ], className="notification-item")
+        for alert in alerts
+    ], className="notification-list")
+
+
+@callback(
+    Output("notification-count-all", "children"),
+    Output("notification-count-pedidos", "children"),
+    Output("notification-count-facturas", "children"),
+    Output("notification-count-inventario", "children"),
+    Output("notification-list-all", "children"),
+    Output("notification-list-pedidos", "children"),
+    Output("notification-list-facturas", "children"),
+    Output("notification-list-inventario", "children"),
+    Output("notification-download-all", "disabled"),
+    Output("notification-download-pedidos", "disabled"),
+    Output("notification-download-facturas", "disabled"),
+    Output("notification-download-inventario", "disabled"),
+    Input("store-refresh", "data"),
+    Input("store-clear", "data"),
+    Input("stale-interval", "n_intervals"),
+)
+def render_notifications(_refresh, _clear, _interval):
+    reports = _get_notification_reports()
+    scopes = ["all", "pedidos", "facturas", "inventario"]
+    all_alerts = [alert for module in MODULES
+                  for alert in reports[module][0]]
+    alerts_by_scope = {"all": all_alerts}
+    alerts_by_scope.update({
+        module: reports[module][0] for module in MODULES
+    })
+    counts = [str(len(alerts_by_scope[scope])) for scope in scopes]
+    contents = [_notification_items(alerts_by_scope[scope], scope == "all")
+                for scope in scopes]
+    disabled = [not alerts_by_scope[scope] for scope in scopes]
+    return (*counts, *contents, *disabled)
+
+
+@callback(
+    Output("download-notifications", "data"),
+    Input("notification-download-all", "n_clicks_timestamp"),
+    Input("notification-download-pedidos", "n_clicks_timestamp"),
+    Input("notification-download-facturas", "n_clicks_timestamp"),
+    Input("notification-download-inventario", "n_clicks_timestamp"),
+    prevent_initial_call=True,
+)
+def download_notifications(*_timestamps):
+    triggered = dash.ctx.triggered_id
+    clicked_value = dash.ctx.triggered[0].get("value") if dash.ctx.triggered else None
+    scopes = {
+        "notification-download-all": list(MODULES),
+        "notification-download-pedidos": ["pedidos"],
+        "notification-download-facturas": ["facturas"],
+        "notification-download-inventario": ["inventario"],
+    }
+    if (triggered not in scopes
+            or not isinstance(clicked_value, (int, float))
+            or clicked_value <= 0):
+        return no_update
+
+    from zoneinfo import ZoneInfo
+    reports = _get_notification_reports(include_records=True)
+    selected = scopes[triggered]
+    now = datetime.now(ZoneInfo("America/Bogota"))
+    summary_rows = []
+    for module in selected:
+        for alert in reports[module][0]:
+            summary_rows.append({
+                "Módulo": alert["module_label"],
+                "Novedad": alert["title"],
+                "Registros afectados": alert["count"],
+                "Detalle": alert["detail"],
+                "Archivo origen": alert["file"],
+                "Última carga": alert["updated"],
+                "Fecha del reporte": now.strftime("%d/%m/%Y %H:%M"),
+            })
+    if not summary_rows:
+        return no_update
+    summary = pd.DataFrame(summary_rows)
+
+    def write_xlsx(buffer):
+        with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+            excel_safe(summary).to_excel(writer, sheet_name="Novedades", index=False)
+            for module in selected:
+                detail = reports[module][1]
+                if not detail.empty:
+                    excel_safe(detail).to_excel(
+                        writer, sheet_name=MODULE_LABELS[module][:31], index=False
+                    )
+
+    scope_name = "general" if len(selected) > 1 else selected[0]
+    filename = f"novedades_{scope_name}_{now:%Y%m%d}.xlsx"
+    return dcc.send_bytes(write_xlsx, filename)
+
 
 # ===== CANAL FILTER CALLBACK (PEDIDOS + FACTURAS) =====
 @callback(
@@ -979,20 +1114,6 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
             else:
                 content = func(data)
             banner = _build_filter_banner(filters, pareto_canal, bodega_filter)
-            quality_notice = _build_data_quality_notice(df, module)
-            from firebase_config import is_data_stale, get_upload_age_hours
-            if quality_notice is not None:
-                content = [quality_notice] + (content if isinstance(content, list) else [content])
-            if is_data_stale(module):
-                age = get_upload_age_hours(module)
-                age_text = f" hace {int(age / 24)} dias" if age is not None else ""
-                notice = _status_alert(
-                    f"Actualiza los datos de {mod_info['label']}{age_text}. La actualizacion semanal es cada viernes desde las 6:00 a. m.",
-                    title="Actualizacion pendiente",
-                    color="yellow", variant="light", withCloseButton=False,
-                    className="data-stale-alert mb-3",
-                )
-                content = [notice] + (content if isinstance(content, list) else [content])
             if banner is not None:
                 content = [banner] + (content if isinstance(content, list) else [content])
             return html.Div(content)
