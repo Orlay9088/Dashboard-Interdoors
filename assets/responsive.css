@@ -1997,8 +1997,78 @@ button.is-loading {
 .module-filters-inventario #canal-bar,
 .module-filters-inventario #resumen-filter-bar { display: none !important; }
 .module-filters-inventario .filter-advanced-summary::after {
-    content: " · Bodega, estado y producto";
+    content: " · Estado, línea y sublínea";
     color: #697586;
     font-size: .72rem;
     font-weight: 500;
+}
+
+
+/* Controles prioritarios y legibles por módulo */
+.module-filters-inventario #primary-filter-bodega {
+    order: 1;
+    display: flex;
+    flex: 1 1 280px;
+    min-width: min(100%, 260px);
+}
+.module-filters-inventario #primary-filter-bodega > #bodega-bar {
+    display: flex;
+    width: 100%;
+    align-items: flex-start;
+}
+.module-filters-inventario #primary-filter-bodega .filter-dropdown {
+    width: 100%;
+    min-width: 220px;
+}
+.module-filters-inventario #global-date-group,
+.module-filters-inventario #primary-filter-asesor,
+.module-filters-inventario #canal-bar,
+.module-filters-inventario #resumen-filter-bar {
+    display: none !important;
+}
+.module-filters-pedidos #canal-bar { order: 1; }
+.module-filters-pedidos #primary-filter-asesor { order: 2; }
+.module-filters-pedidos #global-date-group { order: 3; }
+.module-filters-facturas #global-date-group { order: 1; }
+.module-filters-facturas #canal-bar { order: 2; }
+.module-filters-facturas #primary-filter-asesor { order: 3; }
+
+.filter-primary-row > #primary-filter-bodega {
+    flex: 1 1 260px;
+    min-width: min(100%, 230px);
+}
+.filter-label,
+.advanced-filter-label,
+.period-filter-title {
+    color: #263653;
+}
+.filter-btn,
+.period-preset,
+.filter-action-primary,
+.filter-action-secondary,
+.period-clear {
+    min-height: 36px;
+}
+.filter-btn:focus-visible,
+.period-preset:focus-visible,
+.filter-action-primary:focus-visible,
+.filter-action-secondary:focus-visible,
+.period-clear:focus-visible,
+.filter-dropdown:focus-within,
+.advanced-filter-dropdown:focus-within {
+    outline: 3px solid rgba(36, 104, 205, .38);
+    outline-offset: 2px;
+}
+@media (max-width: 700px) {
+    .filter-primary-row > #canal-bar,
+    .filter-primary-row > #global-date-group,
+    .filter-primary-row > #resumen-filter-bar,
+    .filter-primary-row > #primary-filter-bodega,
+    .filter-primary-row > #primary-filter-asesor {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+    .module-filters-inventario #primary-filter-bodega .filter-dropdown {
+        min-width: 0;
+    }
 }

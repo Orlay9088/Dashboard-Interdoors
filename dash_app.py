@@ -535,6 +535,8 @@ app.layout = html.Div([
                             className="advanced-filter-dropdown",
                         ),
                     ], id="primary-filter-asesor", className="filter-group primary-filter-control"),
+                    html.Div(id="primary-filter-bodega", children=html.Div(id="bodega-bar"),
+                             className="filter-group primary-filter-control"),
                 ], className="filter-primary-row"),
                 html.Details([
                     html.Summary(id="filter-advanced-title", className="filter-advanced-summary"),
@@ -560,7 +562,6 @@ app.layout = html.Div([
                                          value="Todos", clearable=False,
                                          className="advanced-filter-dropdown"),
                         ], className="advanced-filter-control"),
-                        html.Div(id="bodega-bar", className="advanced-filter-bodega"),
                     ], className="advanced-filter-grid"),
                 ], className="filter-details"),
                 ], className="filter-drawer-body"),
@@ -635,14 +636,14 @@ def render_nav_bar(module, page):
         html.Nav(buttons, className="page-tabs", **{"aria-label": "Vistas del módulo"}),
         module_label,
         page_label,
-        f"filter-toolbar filter-drawer module-filters-{module}",
-        f"Filtros de {MODULE_LABELS[module]}",
-        f"Configura primero los criterios clave de {MODULE_LABELS[module]}.",
-        f"Filtros complementarios de {MODULE_LABELS[module]}",
         [
             _notification_bell("all", "General"),
             _notification_bell(module, MODULE_LABELS[module]),
         ],
+        f"filter-toolbar filter-drawer module-filters-{module}",
+        f"Filtros de {MODULE_LABELS[module]}",
+        f"Configura primero los criterios clave de {MODULE_LABELS[module]}.",
+        f"Filtros complementarios de {MODULE_LABELS[module]}",
     )
 
 def _get_notification_reports(include_records=False):
@@ -937,7 +938,7 @@ def render_bodega_bar(module, _refresh, bodega_filter):
     if not isinstance(current_sel, list):
         current_sel = []
     return html.Div([
-        html.Label("2 · Bodega", htmlFor="bodega-dropdown", className="filter-label"),
+        html.Label("1 · Bodega principal", htmlFor="bodega-dropdown", className="filter-label"),
         dcc.Dropdown(
             id="bodega-dropdown",
             options=bodega_options,
@@ -1048,22 +1049,28 @@ def reset_global_filters(n_clicks, refresh_count):
     Input("store-pareto-canal", "data"),
     Input("store-facturas-rango", "data"),
     Input("store-bodega-filter", "data"),
+    Input("store-module", "data"),
 )
-def render_filter_count(filters_json, pareto_canal, facturas_range, bodega_filter):
+def render_filter_count(filters_json, pareto_canal, facturas_range, bodega_filter, module):
     filters = _parse_filters(filters_json)
+    module = str(module or "").strip().lower()
     count = 0
-    if isinstance(filters.get("rango"), list) and len(filters["rango"]) == 2:
+    date_active = isinstance(filters.get("rango"), list) and len(filters["rango"]) == 2
+    if module in {"pedidos", "facturas"} and date_active:
         count += 1
-    count += sum(1 for key in ("asesor", "estado", "linea", "sublinea") if filters.get(key) and filters.get(key) != "Todos")
-    if pareto_canal and pareto_canal != "TODOS" and "canal" not in filters:
+    applicable = ("estado", "linea", "sublinea")
+    if module in {"pedidos", "facturas"}:
+        applicable += ("asesor",)
+    count += sum(1 for key in applicable if filters.get(key) and filters.get(key) != "Todos")
+    if module in {"pedidos", "facturas"} and pareto_canal and pareto_canal != "TODOS" and "canal" not in filters:
         count += 1
-    if not filters.get("rango") and isinstance(facturas_range, list) and len(facturas_range) == 2:
+    if module == "facturas" and not date_active and isinstance(facturas_range, list) and len(facturas_range) == 2:
         count += 1
     try:
         selected_bodegas = json.loads(bodega_filter) if isinstance(bodega_filter, str) else bodega_filter
     except Exception:
         selected_bodegas = []
-    if isinstance(selected_bodegas, list):
+    if module == "inventario" and isinstance(selected_bodegas, list):
         count += 1 if selected_bodegas else 0
     return f"{count} filtro{'s' if count != 1 else ''} activo{'s' if count != 1 else ''}" if count else "Sin filtros adicionales"
 
@@ -1095,7 +1102,7 @@ def render_page_content(module, page, filters, refresh_count, clear_count, paret
         if not isinstance(filters, dict):
             filters = {}
         if module == "inventario":
-            filters = {k: v for k, v in filters.items() if k not in ("rango", "asesor", "estado")}
+            filters = {k: v for k, v in filters.items() if k not in ("rango", "asesor") }
 
         df = _load_cached(module)
         if df.empty:
