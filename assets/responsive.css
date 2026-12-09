@@ -1981,3 +1981,24 @@ button.is-loading {
         transition: none;
     }
 }
+
+
+/* Jerarquía de filtros según el módulo activo */
+.module-filters-pedidos #canal-bar { order: 1; }
+.module-filters-pedidos #primary-filter-asesor { order: 2; }
+.module-filters-pedidos #global-date-group { order: 3; }
+
+.module-filters-facturas #global-date-group { order: 1; }
+.module-filters-facturas #canal-bar { order: 2; }
+.module-filters-facturas #primary-filter-asesor { order: 3; }
+
+.module-filters-inventario #global-date-group,
+.module-filters-inventario #primary-filter-asesor,
+.module-filters-inventario #canal-bar,
+.module-filters-inventario #resumen-filter-bar { display: none !important; }
+.module-filters-inventario .filter-advanced-summary::after {
+    content: " · Bodega, estado y producto";
+    color: #697586;
+    font-size: .72rem;
+    font-weight: 500;
+}

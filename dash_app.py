@@ -471,7 +471,7 @@ app.layout = html.Div([
                          **{"aria-label": "Filtros de análisis"}, children=[
                 html.Summary([
                     html.Span([
-                        html.Span("Filtros de análisis", className="filter-drawer-title"),
+                        html.Span("Filtros de análisis", className="filter-drawer-title", id="filter-drawer-title"),
                         html.Span("Periodo, canal y asesor", className="filter-drawer-description"),
                     ], className="filter-drawer-heading"),
                     html.Div(id="filter-count", className="filter-count",
@@ -481,8 +481,7 @@ app.layout = html.Div([
                 ], className="filter-drawer-summary"),
                 html.Div([
                     html.Div([
-                        html.Div("Filtros organizados según el análisis de cada módulo.",
-                                 className="filter-toolbar-title"),
+                        html.Div(id="filter-toolbar-title", className="filter-toolbar-title"),
                         html.Div([
                             dbc.Button("Aplicar filtros", id="btn-apply-global-filters",
                                        color="primary", size="sm", className="filter-action-primary"),
@@ -538,7 +537,7 @@ app.layout = html.Div([
                     ], id="primary-filter-asesor", className="filter-group primary-filter-control"),
                 ], className="filter-primary-row"),
                 html.Details([
-                    html.Summary("3 · Desgloses del módulo", className="filter-advanced-summary"),
+                    html.Summary(id="filter-advanced-title", className="filter-advanced-summary"),
                     html.Div([
                         html.Div([
                             html.Label("Estado del registro", htmlFor="global-filter-estado", className="advanced-filter-label"),
@@ -604,6 +603,10 @@ app.layout = html.Div([
     Output("app-view-context", "children"),
     Output("app-view-title", "children"),
     Output("notification-toolbar", "children"),
+    Output("filter-bar", "className"),
+    Output("filter-drawer-title", "children"),
+    Output("filter-toolbar-title", "children"),
+    Output("filter-advanced-title", "children"),
     Input("store-module", "data"),
     Input("store-page", "data"),
 )
@@ -632,6 +635,10 @@ def render_nav_bar(module, page):
         html.Nav(buttons, className="page-tabs", **{"aria-label": "Vistas del módulo"}),
         module_label,
         page_label,
+        f"filter-toolbar filter-drawer module-filters-{module}",
+        f"Filtros de {MODULE_LABELS[module]}",
+        f"Configura primero los criterios clave de {MODULE_LABELS[module]}.",
+        f"Filtros complementarios de {MODULE_LABELS[module]}",
         [
             _notification_bell("all", "General"),
             _notification_bell(module, MODULE_LABELS[module]),
