@@ -154,6 +154,20 @@ def inspect_module(module, data, meta=None, stale=False, age_hours=None,
     detail.insert(0, "Novedades", ["; ".join(row_issues[index])
                                    for index in indexes])
     detail.insert(0, "Módulo", label)
+
+    # Para duplicados exportar todas las copias, incluida la primera fila
+    # de cada grupo, y conservar todas las columnas originales del archivo.
+    if include_records and duplicate_count:
+        duplicates = frame.loc[duplicate_mask].copy()
+        keys = list(frame.columns)
+        groups = duplicates.groupby(keys, dropna=False, sort=False)
+        duplicates.insert(0, "Copia", groups.cumcount().to_numpy() + 1)
+        duplicates.insert(0, "Grupo", groups.ngroup().to_numpy() + 1)
+        duplicates.insert(0, "Registro", duplicates.index.to_numpy() + 1)
+        duplicates.insert(0, "Novedad", "Duplicados exactos")
+        duplicates.insert(0, "Módulo", label)
+        # La hoja separada contiene únicamente las filas que explican el aviso.
+        detail.attrs["duplicados"] = duplicates.reset_index(drop=True)
     return alerts, detail
 
 

@@ -462,12 +462,7 @@ app.layout = html.Div([
                         html.Span("INTERDOORS", className="app-header-brand"),
                         html.Span("Creando Hogares", className="app-header-slogan"),
                     ], className="app-header-brand-wrap"),
-                    html.Div([
-                        _notification_bell("all", "General"),
-                        _notification_bell("pedidos", "Pedidos"),
-                        _notification_bell("facturas", "Facturación"),
-                        _notification_bell("inventario", "Inventario"),
-                    ], className="notification-toolbar"),
+                    html.Div(id="notification-toolbar", className="notification-toolbar"),
                 ], className="app-header-right"),
             ], id="app-header", className="app-header"),
             html.Div(id="nav-bar"),
@@ -608,6 +603,7 @@ app.layout = html.Div([
     Output("nav-bar", "children"),
     Output("app-view-context", "children"),
     Output("app-view-title", "children"),
+    Output("notification-toolbar", "children"),
     Input("store-module", "data"),
     Input("store-page", "data"),
 )
@@ -636,6 +632,10 @@ def render_nav_bar(module, page):
         html.Nav(buttons, className="page-tabs", **{"aria-label": "Vistas del módulo"}),
         module_label,
         page_label,
+        [
+            _notification_bell("all", "General"),
+            _notification_bell(module, MODULE_LABELS[module]),
+        ],
     )
 
 def _get_notification_reports(include_records=False):
@@ -767,9 +767,15 @@ def download_notifications(*_timestamps):
             for module in selected:
                 detail = reports[module][1]
                 if not detail.empty:
+                    duplicates = detail.attrs.get("duplicados")
                     excel_safe(detail).to_excel(
-                        writer, sheet_name=MODULE_LABELS[module][:31], index=False
+                        writer, sheet_name=MODULE_LABELS[module][:24], index=False
                     )
+                    if duplicates is not None and not duplicates.empty:
+                        excel_safe(duplicates).to_excel(
+                            writer, sheet_name=f"{MODULE_LABELS[module][:21]} duplicados",
+                            index=False
+                        )
 
     scope_name = "general" if len(selected) > 1 else selected[0]
     filename = f"novedades_{scope_name}_{now:%Y%m%d}.xlsx"
