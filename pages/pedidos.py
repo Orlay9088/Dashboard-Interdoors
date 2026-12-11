@@ -5,7 +5,7 @@ import pandas as pd
 import numpy as np
 from pages.components import (
     section_title, kpi_card, fmt_p, fmt_pm, fig_layout,
-    NAVY, BLUE, AMBER, GREEN, RED, GRAY, DARKGRAY, GOLD, NAVYBLUE, kahoot_podium, apply_filters, graph_png, collapsible_graph,
+    NAVY, BLUE, AMBER, GREEN, RED, GRAY, DARKGRAY, GOLD, NAVYBLUE, kahoot_podium, apply_filters, graph_png, collapsible_graph, COP_CURRENCY_FORMAT,
 )
 
 
@@ -160,9 +160,11 @@ def _detalle_pedidos_table(data):
             detail_data[field] = detail_data[field].fillna("").astype(str)
     return dash_table.DataTable(
         id="pedidos-detail-table",
-        columns=[{"name": label, "id": field, "type": "numeric" if field in {
-            "_cantidad", "_cantidad_pen", "_valor", "_valor_sec"
-        } else "text"} for field, label in detail_columns],
+        columns=[{
+            "name": label, "id": field,
+            "type": "numeric" if field in {"_cantidad", "_cantidad_pen", "_valor", "_valor_sec"} else "text",
+            **({"format": COP_CURRENCY_FORMAT} if field in {"_valor", "_valor_sec"} else {}),
+        } for field, label in detail_columns],
         data=detail_data[[field for field, _ in detail_columns]].to_dict("records"),
         filter_action="native", sort_action="native", page_action="native",
         page_size=20, export_format="xlsx", export_headers="display",
@@ -235,11 +237,16 @@ def pagina_resumen(data):
     fig_evol = go.Figure()
     fig_evol.add_trace(go.Scatter(x=evol["Fecha"], y=evol["Valor_pendiente"] / 1e6,
         mode="lines+markers", name="Valor Pendiente",
-        line=dict(width=3, color=BLUE), marker=dict(size=6, color=BLUE)))
+        line=dict(width=3, color=BLUE), marker=dict(size=6, color=BLUE),
+        customdata=evol["Valor_pendiente"].tolist(),
+        hovertemplate="<b>%{x}</b><br>Pendiente: COP %{customdata:,.0f}<extra></extra>"))
     fig_evol.add_trace(go.Scatter(x=evol["Fecha"], y=evol["Comprometido"] / 1e6,
         mode="lines+markers", name="Comprometido",
-        line=dict(width=3, color=GREEN), marker=dict(size=6, color=GREEN)))
-    fig_evol.update_layout(**fig_layout("Evolucion Mensual (millones $)", height=380))
+        line=dict(width=3, color=GREEN), marker=dict(size=6, color=GREEN),
+        customdata=evol["Comprometido"].tolist(),
+        hovertemplate="<b>%{x}</b><br>Comprometido: COP %{customdata:,.0f}<extra></extra>"))
+    fig_evol.update_layout(**fig_layout("Evolucion Mensual (millones COP)", height=380))
+    fig_evol.update_yaxes(title="Millones COP", tickformat=",.0f")
     fig_evol.update_layout(legend=dict(orientation="h", y=1.1, x=0.7))
     fig_evol.update_xaxes(type="category", tickangle=0, tickfont=dict(size=10))
 
@@ -251,9 +258,9 @@ def pagina_resumen(data):
     fig_asesores.add_trace(go.Bar(x=top_asesores["Valor"] / 1e6, y=top_asesores["_vendedor"],
         orientation="h", marker_color=BLUE,
         text=[fmt_pm(v) for v in top_asesores["Valor"]], textposition="outside"))
-    fig_asesores.update_layout(**fig_layout("Top 10 Asesores (millones $)", height=380,
+    fig_asesores.update_layout(**fig_layout("Top 10 Asesores (millones COP)", height=380,
         margin=dict(t=40, b=20, l=20, r=40)))
-    fig_asesores.update_xaxes(title="$ millones")
+    fig_asesores.update_xaxes(title="Millones COP", tickformat=",.0f")
     fig_asesores.update_yaxes(automargin=True, tickfont=dict(size=10))
 
     part_const = (data[data["_canal"].str.contains("CNST|CONSTR", case=False, na=False)]["_valor"].sum() / vp * 100) if vp else 0
@@ -325,7 +332,7 @@ def pagina_participacion(data):
         labels=canales["_canal"], values=canales["Valor"],
         hole=0.45, textinfo="label+percent",
         marker=dict(colors=[BLUE, GREEN, "#f59e0b", RED, "#8b5cf6"], line=dict(color="white", width=2)),
-        hovertemplate="<b>%{label}</b><br>%{value:$,.0f}<br>%{percent}<extra></extra>",
+        hovertemplate="<b>%{label}</b><br>COP %{value:,.0f}<br>%{percent}<extra></extra>",
     ))
     fig_canal.add_annotation(text=fmt_pm(vp), x=0.5, y=0.5, showarrow=False,
         font=dict(size=16, color=DARKGRAY, family="Segoe UI"), xref="paper", yref="paper")
@@ -340,10 +347,11 @@ def pagina_participacion(data):
         marker_color=[GOLD if i == 0 else BLUE for i in range(len(top_ase))],
         text=[f"{(r['%'])}% · {r['Pedidos']} ped" for _, r in top_ase.iterrows()],
         textposition="outside", textfont=dict(size=9, color=GRAY),
-        hovertemplate="<b>%{y}</b><br>$%{x:.1f}M<br>%{text}<extra></extra>",
+        customdata=top_ase["Valor"].tolist(),
+        hovertemplate="<b>%{y}</b><br>Valor: COP %{customdata:,.0f}<br>%{text}<extra></extra>",
     ))
-    fig_ase.update_layout(**fig_layout("Top Asesores (millones $)", height=370))
-    fig_ase.update_xaxes(title="$ millones")
+    fig_ase.update_layout(**fig_layout("Top Asesores (millones COP)", height=370))
+    fig_ase.update_xaxes(title="Millones COP", tickformat=",.0f")
     fig_ase.update_yaxes(automargin=True, autorange="reversed")
 
     lineas = data.groupby("_linea").agg(Valor=("_valor", "sum"), Pedidos=("_documento", "nunique")).reset_index().sort_values("Valor", ascending=False)
@@ -354,10 +362,11 @@ def pagina_participacion(data):
         marker_color=[GREEN if i > 0 else "#0C8E82" for i in range(len(top_lin))],
         text=[f"{r['%']:.1f}% · {r['Pedidos']} ped" for _, r in top_lin.iterrows()],
         textposition="outside", textfont=dict(size=9, color=GRAY),
-        hovertemplate="<b>%{y}</b><br>$%{x:.1f}M<br>%{text}<extra></extra>",
+        customdata=top_lin["Valor"].tolist(),
+        hovertemplate="<b>%{y}</b><br>Valor: COP %{customdata:,.0f}<br>%{text}<extra></extra>",
     ))
-    fig_lin.update_layout(**fig_layout("Top Lineas (millones $)", height=370))
-    fig_lin.update_xaxes(title="$ millones")
+    fig_lin.update_layout(**fig_layout("Top Lineas (millones COP)", height=370))
+    fig_lin.update_xaxes(title="Millones COP", tickformat=",.0f")
     fig_lin.update_yaxes(automargin=True, autorange="reversed")
 
     children.append(dbc.Row([
@@ -414,13 +423,15 @@ def pagina_pareto(data):
     top["_label"] = top["_cliente"].apply(lambda x: x[:22] + "..." if len(str(x)) > 25 else str(x))
 
     fig = go.Figure()
-    fig.add_trace(go.Bar(x=top["_label"], y=top["Valor"],
-        marker_color=BLUE, name="Valor", text=[fmt_pm(v) for v in top["Valor"]], textposition="outside"))
+    fig.add_trace(go.Bar(x=top["_label"], y=top["Valor"] / 1e6,
+        marker_color=BLUE, name="Valor", text=[fmt_pm(v) for v in top["Valor"]], textposition="outside",
+        customdata=top["Valor"].tolist(),
+        hovertemplate="<b>%{x}</b><br>Valor: COP %{customdata:,.0f}<extra></extra>"))
     fig.add_trace(go.Scatter(x=top["_label"], y=top["% Acum"],
         name="% Acumulado", yaxis="y2", marker_color=RED, mode="lines+markers", line=dict(width=3)))
     fig.update_layout(**fig_layout(titulo, height=420,
         margin=dict(t=40, b=60, l=80, r=50),
-        yaxis=dict(title="$", gridcolor="#f1f5f9", zeroline=False),
+        yaxis=dict(title="Millones COP", tickformat=",.0f", gridcolor="#f1f5f9", zeroline=False),
         yaxis2=dict(title="%", overlaying="y", side="right", range=[0, 105])))
     fig.update_xaxes(tickangle=-45, tickfont=dict(size=9))
 
@@ -672,13 +683,13 @@ def pagina_ranking(data):
         text=[fmt_pm(v) for v in top_show["Valor"]],
         textposition="outside",
         textfont=dict(size=10, color=GRAY),
-        hovertemplate="<b>%{y}</b><br>Valor: %{text}<br>Participacion: %{customdata}%<extra></extra>",
-        customdata=top_show["% Part"].tolist(),
+        hovertemplate="<b>%{y}</b><br>Valor: COP %{customdata[0]:,.0f}<br>Participacion: %{customdata[1]:.1f}%<extra></extra>",
+        customdata=top_show[["Valor", "% Part"]].to_numpy(),
     ))
     chart_h = max(320, min(700, chart_n * 28))
-    fig.update_layout(**fig_layout(f"Top {chart_n} Asesores por Valor (millones $)", height=chart_h,
+    fig.update_layout(**fig_layout(f"Top {chart_n} Asesores por Valor (millones COP)", height=chart_h,
         margin=dict(t=40, b=20, l=20, r=50)))
-    fig.update_xaxes(title="$ millones", showgrid=True, gridcolor="#e2e8f0")
+    fig.update_xaxes(title="Millones COP", tickformat=",.0f", showgrid=True, gridcolor="#e2e8f0")
     fig.update_yaxes(automargin=True, tickfont=dict(size=10), autorange="reversed")
     children.append(dbc.Row([dbc.Col(collapsible_graph("Ranking de asesores", fig, open=True, id="chart-ranking-asesores"), width=12)], className="mb-3 g-3"))
 
@@ -715,21 +726,24 @@ def pagina_embudo(data):
     funnel_colors = [BLUE, GREEN, AMBER, RED, "#8b5cf6", GRAY, "#ec4899", "#14b8a6"]
     fig = go.Figure(go.Funnel(
         y=funnel["_estado"], x=funnel["Valor"] / 1e6,
-        text=[f"${v/1e6:.1f}M" + (f"<br>{p} pedidos" if p else "") for v, p in zip(funnel["Valor"], funnel["Pedidos"])],
+        text=[fmt_pm(v) + (f"<br>{p} pedidos" if p else "") for v, p in zip(funnel["Valor"], funnel["Pedidos"])],
         textposition="auto", textinfo="text",
         textfont=dict(size=11, color="white"),
         marker=dict(color=funnel_colors[:len(funnel)], line=dict(color="white", width=1)),
         connector=dict(fillcolor="white", line=dict(color="#e2e8f0", width=1)),
+        customdata=funnel["Valor"].tolist(),
+        hovertemplate="<b>%{y}</b><br>Valor: COP %{customdata:,.0f}<extra></extra>",
     ))
-    fig.update_layout(**fig_layout("Pipeline de Pedidos (millones $)", height=420,
+    fig.update_layout(**fig_layout("Pipeline de Pedidos (millones COP)", height=420,
         margin=dict(t=45, b=20, l=80, r=40)))
+    fig.update_xaxes(title="Millones COP", tickformat=",.0f")
 
     children.append(dbc.Row([dbc.Col(collapsible_graph("Embudo de pedidos", fig, open=True), width=12)], className="mb-3 g-3"))
 
     funnel_table = dash_table.DataTable(
         columns=[{"name": "Estado", "id": "_estado"}, {"name": "Valor", "id": "Valor"},
                  {"name": "%", "id": "%"}, {"name": "Pedidos", "id": "Pedidos"}],
-        data=[{"_estado": r["_estado"], "Valor": f"${r['Valor']/1e6:,.1f}M",
+        data=[{"_estado": r["_estado"], "Valor": fmt_p(r["Valor"]),
                "%": f"{r['%']:.1f}%", "Pedidos": f"{int(r['Pedidos']):,}"}
               for _, r in funnel.iterrows()],
         style_table={"overflowX": "auto"},
@@ -779,7 +793,7 @@ def pagina_heatmap(data):
             if v == 0:
                 row_text.append("")
             else:
-                row_text.append(f"${v/1e6:.1f}M")
+                row_text.append(fmt_pm(v))
         text_matrix.append(row_text)
 
     base_colorscale = [
@@ -799,12 +813,13 @@ def pagina_heatmap(data):
         text=text_matrix,
         texttemplate="%{text}",
         textfont=dict(size=8, color=DARKGRAY),
-        hovertemplate="<b>%{y}</b><br>%{x}: %{text}<extra></extra>",
+        customdata=pivot_with_total.values,
+        hovertemplate="<b>%{y}</b><br>%{x}: COP %{customdata:,.0f}<extra></extra>",
         xgap=2, ygap=2,
     ))
 
     chart_h = max(350, min(650, len(y_labels) * 28))
-    fig.update_layout(**fig_layout("Valor por Asesor y Mes (millones $)", height=chart_h,
+    fig.update_layout(**fig_layout("Valor por Asesor y Mes (millones COP)", height=chart_h,
         margin=dict(t=45, b=50, l=100, r=30)))
     fig.update_xaxes(tickangle=-45, tickfont=dict(size=9), side="top")
     fig.update_yaxes(tickfont=dict(size=9, family="Segoe UI"), automargin=True)
@@ -907,35 +922,40 @@ def pagina_proyeccion(data):
     fig = go.Figure()
     fig.add_trace(go.Bar(x=evol["_fecha"].astype(str), y=evol["Valor"] / 1e6,
         name="Real", marker_color=BLUE, opacity=0.85,
-        hovertemplate="<b>%{x}</b><br>Real: $%{y:.1f}M<extra></extra>"))
+        customdata=evol["Valor"].tolist(),
+        hovertemplate="<b>%{x}</b><br>Real: COP %{customdata:,.0f}<extra></extra>"))
 
     if "Comprometido" in evol.columns:
         fig.add_trace(go.Bar(x=evol["_fecha"].astype(str), y=evol["Comprometido"] / 1e6,
             name="Comprometido", marker_color=GREEN, opacity=0.7,
-            hovertemplate="<b>%{x}</b><br>Comprometido: $%{y:.1f}M<extra></extra>"))
+            customdata=evol["Comprometido"].tolist(),
+            hovertemplate="<b>%{x}</b><br>Comprometido: COP %{customdata:,.0f}<extra></extra>"))
 
     fig.add_trace(go.Scatter(x=evol["_fecha"].astype(str), y=evol["Tendencia"] / 1e6,
         name="Tendencia lineal", mode="lines", line=dict(width=2, color=RED, dash="dash"),
-        hovertemplate="<b>%{x}</b><br>Tendencia: $%{y:.1f}M<extra></extra>"))
+        customdata=evol["Tendencia"].tolist(),
+        hovertemplate="<b>%{x}</b><br>Tendencia: COP %{customdata:,.0f}<extra></extra>"))
 
     fig.add_trace(go.Scatter(x=evol["_fecha"].astype(str), y=evol["MM3"] / 1e6,
         name="Media movil 3M", mode="lines+markers", line=dict(width=2, color=AMBER),
-        marker=dict(size=4), hovertemplate="<b>%{x}</b><br>MM3: $%{y:.1f}M<extra></extra>"))
+        marker=dict(size=4), customdata=evol["MM3"].tolist(),
+        hovertemplate="<b>%{x}</b><br>MM3: COP %{customdata:,.0f}<extra></extra>"))
 
     prox_periodo = f"Prox"
     fig.add_trace(go.Scatter(x=[prox_periodo], y=[proy_next / 1e6],
         mode="markers", name="Proyeccion", marker=dict(size=14, color=RED, symbol="diamond"),
-        hovertemplate="Proyeccion: $%{y:.1f}M<extra></extra>"))
+        customdata=[proy_next],
+        hovertemplate="Proyeccion: COP %{customdata:,.0f}<extra></extra>"))
 
     fig.add_trace(go.Scatter(x=[prox_periodo, prox_periodo],
         y=[proy_low / 1e6, proy_high / 1e6],
         mode="lines", name="Rango 80%", line=dict(width=6, color="rgba(233, 97, 75, 0.25)"),
         hoverinfo="skip"))
 
-    fig.update_layout(**fig_layout("Proyeccion de Cierre (millones $)", height=420,
+    fig.update_layout(**fig_layout("Proyeccion de Cierre (millones COP)", height=420,
         legend=dict(orientation="h", y=1.12, x=0.5, xanchor="center", font=dict(size=9))))
     fig.update_xaxes(tickangle=-45, tickfont=dict(size=9))
-    fig.update_yaxes(title="$ millones", automargin=True)
+    fig.update_yaxes(title="Millones COP", tickformat=",.0f", automargin=True)
 
     children.append(dbc.Row([dbc.Col(collapsible_graph("Proyeccion de cierre", fig, open=True), width=12)], className="mb-3 g-3"))
 

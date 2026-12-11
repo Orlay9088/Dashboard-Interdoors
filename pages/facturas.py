@@ -41,14 +41,17 @@ def pagina_resumen_ventas(data):
     fig_evol = go.Figure()
     fig_evol.add_trace(go.Scatter(x=evol["_fecha_str"], y=evol["Ventas"] / 1e6,
         mode="lines+markers", name="Ventas", line=dict(width=3, color=BLUE), marker=dict(size=7),
-        hovertemplate="<b>%{x}</b><br>Ventas: $%{y:.1f}M<extra></extra>"))
+        customdata=evol["Ventas"].tolist(),
+        hovertemplate="<b>%{x}</b><br>Ventas: COP %{customdata:,.0f}<extra></extra>"))
     if has_costo:
         fig_evol.add_trace(go.Scatter(x=evol["_fecha_str"], y=evol["Costo"] / 1e6,
             mode="lines+markers", name="Costo", line=dict(width=3, color=RED), marker=dict(size=7),
-            hovertemplate="<b>%{x}</b><br>Costo: $%{y:.1f}M<extra></extra>"))
-    fig_evol.update_layout(**fig_layout("Evolucion Mensual de Ventas (millones $)", height=380,
+            customdata=evol["Costo"].tolist(),
+            hovertemplate="<b>%{x}</b><br>Costo: COP %{customdata:,.0f}<extra></extra>"))
+    fig_evol.update_layout(**fig_layout("Evolucion Mensual de Ventas (millones COP)", height=380,
         legend=dict(orientation="h", y=1.1)))
     fig_evol.update_xaxes(type="category", tickangle=0)
+    fig_evol.update_yaxes(title="Millones COP", tickformat=",.0f")
 
     top_agg = {"Ventas": ("_valor", "sum")}
     if has_margen:
@@ -63,9 +66,10 @@ def pagina_resumen_ventas(data):
         orientation="h", marker_color=[GOLD if i == top_n - 1 else BLUE for i in range(top_n)],
         text=[fmt_pm(v) for v in top_vendedores["Ventas"]], textposition="outside",
         textfont=dict(size=10, color=GRAY),
-        hovertemplate="<b>%{y}</b><br>Ventas: %{text}<extra></extra>"))
-    fig_vend.update_layout(**fig_layout("Top 12 Vendedores (millones $)", height=380))
-    fig_vend.update_xaxes(title="$ millones")
+        customdata=top_vendedores["Ventas"].tolist(),
+        hovertemplate="<b>%{y}</b><br>Ventas: COP %{customdata:,.0f}<extra></extra>"))
+    fig_vend.update_layout(**fig_layout("Top 12 Vendedores (millones COP)", height=380))
+    fig_vend.update_xaxes(title="Millones COP", tickformat=",.0f")
     fig_vend.update_yaxes(automargin=True, tickfont=dict(size=10), autorange="reversed")
 
     children.append(dbc.Row([
@@ -124,10 +128,13 @@ def pagina_margenes(data):
 
     fig_canal = go.Figure()
     fig_canal.add_trace(go.Bar(x=mgn_canal["_canal"], y=mgn_canal["Ventas"] / 1e6, name="Ventas",
-        marker_color=BLUE, hovertemplate="<b>%{x}</b><br>Ventas: $%{y:.1f}M<extra></extra>"))
+        marker_color=BLUE, customdata=mgn_canal["Ventas"].tolist(),
+        hovertemplate="<b>%{x}</b><br>Ventas: COP %{customdata:,.0f}<extra></extra>"))
     fig_canal.add_trace(go.Bar(x=mgn_canal["_canal"], y=mgn_canal["Costo"] / 1e6, name="Costo",
-        marker_color=RED, hovertemplate="<b>%{x}</b><br>Costo: $%{y:.1f}M<extra></extra>"))
-    fig_canal.update_layout(**fig_layout("Ventas vs Costo por Canal (millones $)", height=380, barmode="group"))
+        marker_color=RED, customdata=mgn_canal["Costo"].tolist(),
+        hovertemplate="<b>%{x}</b><br>Costo: COP %{customdata:,.0f}<extra></extra>"))
+    fig_canal.update_layout(**fig_layout("Ventas vs Costo por Canal (millones COP)", height=380, barmode="group"))
+    fig_canal.update_yaxes(title="Millones COP", tickformat=",.0f")
     fig_canal.update_xaxes(tickangle=-45)
 
     mgn_vend = data.groupby("_vendedor").agg(
@@ -141,9 +148,10 @@ def pagina_margenes(data):
         orientation="h", marker_color=[GOLD if i == 0 else GREEN for i in range(vend_n)],
         text=[f"{r['Margen %']:.1f}%" for _, r in mgn_vend.iterrows()],
         textposition="outside", textfont=dict(size=10, color=GRAY),
-        hovertemplate="<b>%{y}</b><br>Ventas: $%{x:.1f}M<br>Margen: %{text}<extra></extra>"))
+        customdata=mgn_vend["Ventas"].tolist(),
+        hovertemplate="<b>%{y}</b><br>Ventas: COP %{customdata:,.0f}<br>Margen: %{text}<extra></extra>"))
     fig_vend.update_layout(**fig_layout("Margen por Vendedor (top 12)", height=380))
-    fig_vend.update_xaxes(title="$ millones")
+    fig_vend.update_xaxes(title="Millones COP", tickformat=",.0f")
     fig_vend.update_yaxes(automargin=True, tickfont=dict(size=10), autorange="reversed")
 
     children.append(dbc.Row([
@@ -205,7 +213,7 @@ def pagina_mix_producto(data):
         hover_data={group_col: False, "Ventas": True, "%": True})
     fig_treemap.update_traces(
         texttemplate="<b>%{label}</b><br>%{customdata[1]:.1f}%",
-        hovertemplate="<b>%{label}</b><br>Ventas: %{customdata[0]}<br>%: %{customdata[1]:.1f}%<extra></extra>",
+        hovertemplate="<b>%{label}</b><br>Ventas: COP %{customdata[0]:,.0f}<br>%: %{customdata[1]:.1f}%<extra></extra>",
     )
     fig_treemap.update_layout(**fig_layout(f"Mix por {titulo}", height=400))
 
@@ -216,10 +224,11 @@ def pagina_mix_producto(data):
         marker_color=[GOLD if i == 0 else BLUE for i in range(len(top_mix))],
         text=[f"{r['%']:.1f}%" for _, r in top_mix.iterrows()],
         textposition="outside", textfont=dict(size=10, color=GRAY),
-        hovertemplate="<b>%{y}</b><br>$%{x:.1f}M<br>%{text}<extra></extra>",
+        customdata=top_mix["Ventas"].tolist(),
+        hovertemplate="<b>%{y}</b><br>Ventas: COP %{customdata:,.0f}<br>%{text}<extra></extra>",
     ))
-    fig_bar.update_layout(**fig_layout(f"Top 12 {titulo} (millones $)", height=380))
-    fig_bar.update_xaxes(title="$ millones")
+    fig_bar.update_layout(**fig_layout(f"Top 12 {titulo} (millones COP)", height=380))
+    fig_bar.update_xaxes(title="Millones COP", tickformat=",.0f")
     fig_bar.update_yaxes(automargin=True, tickfont=dict(size=10), autorange="reversed")
 
     children.append(dbc.Row([
@@ -284,11 +293,11 @@ def pagina_precio_promedio(data):
             mode="lines+markers", name=str(linea)[:20],
             line=dict(width=2, color=colors[idx % len(colors)]),
             marker=dict(size=5),
-            hovertemplate=f"<b>{str(linea)[:20]}</b><br>Precio: %{{y:$,.0f}}<extra></extra>"))
+            hovertemplate=f"<b>{str(linea)[:20]}</b><br>Precio: COP %{{y:,.0f}}<extra></extra>"))
     fig.update_layout(**fig_layout("Evolucion de Precio Promedio por Linea", height=400,
         legend=dict(orientation="h", y=1.12, font=dict(size=9))))
     fig.update_xaxes(tickangle=-45, tickfont=dict(size=9))
-    fig.update_yaxes(title="$ pesos", automargin=True)
+    fig.update_yaxes(title="COP", tickformat=",.0f", automargin=True)
 
     children.append(dbc.Row([dbc.Col(collapsible_graph("Precio promedio", fig, open=True), width=12)], className="mb-3 g-3"))
 

@@ -47,9 +47,9 @@ def _build_projection_data(tipo, page, data):
     lines.append("--- TENDENCIA Y PROYECCION ---")
     lines.append(f"Evolucion mensual (millones COP):")
     for _, r in evol.tail(6).iterrows():
-        c_str = f" (comp: ${round(r['Comprometido']/1e6)}M)" if "Comprometido" in r and not pd.isna(r.get("Comprometido")) else ""
+        c_str = f" (comp: {fmt_pm(r['Comprometido'])})" if "Comprometido" in r and not pd.isna(r.get("Comprometido")) else ""
         g_str = f" [{r['Crec %']:+.1f}%]" if not pd.isna(r.get("Crec %")) else ""
-        lines.append(f"  {str(r['_fecha'])}: ${round(r['Valor']/1e6)}M{g_str}{c_str}")
+        lines.append(f"  {str(r['_fecha'])}: {fmt_pm(r['Valor'])}{g_str}{c_str}")
 
     prom = evol["Valor"].mean()
     best = evol.loc[evol["Valor"].idxmax()]
@@ -74,7 +74,7 @@ def _build_projection_data(tipo, page, data):
         direction = "creciente" if coef[0] > 0 else "decreciente"
 
         strength = "fuerte" if r2 > 0.7 else "moderada" if r2 > 0.4 else "debil"
-        lines.append(f"Regresion lineal: {direction} a {slope_m:+.1f}M COP/mes | R² = {r2:.3f} ({strength})")
+        lines.append(f"Regresion lineal: {direction} a {slope_m:+.0f}M COP/mes | R² = {r2:.3f} ({strength})")
         lines.append(f"Volatilidad (error estandar): {fmt_pm(std_err)} ({std_err/proy*100:.1f}% de la proyeccion)")
         lines.append(f"Proyeccion proximo mes: {fmt_pm(proy)} (rango 80%: {fmt_pm(proy_low)} a {fmt_pm(proy_high)})")
         lines.append(f"Proyeccion en 3 meses: {fmt_pm(proy3)} | Proyeccion en 6 meses: {fmt_pm(proy6)}")
@@ -228,15 +228,15 @@ METRICAS CLAVE:
 TAREA: Realiza un analisis ejecutivo en ESPANOL con el siguiente formato EXACTO. Cada seccion debe tener datos numericos concretos. NO uses frases genericas como "se recomienda mejorar". Cada recomendacion debe ser especifica y cuantificable.
 
 **📊 HALLAZGOS CLAVE**
-* [2-3 hallazgos con datos precisos. Ej: "El canal Construccion concentra el 65% del valor ($5.200M), pero solo representa el 40% de los pedidos, indicando tickets mas altos que en Distribucion."]
+* [2-3 hallazgos con datos precisos. Ej: "El canal Construccion concentra el 65% del valor (COP 5.200.000.000), pero solo representa el 40% de los pedidos, indicando tickets mas altos que en Distribucion."]
 
 **📈 PROYECCION DE CIERRE**
-* [Escenario base con numeros, metodo usado (regresion/tendencia), y nivel de confianza segun R². Ej: "Con R²=0.87, la proyeccion de cierre es $18.500M para el proximo mes, con banda de confianza 80% entre $16.000M y $21.000M."]
-* [Comparacion vs presupuesto anual si hay datos. Ej: "Esto representa un 88% del presupuesto anual de $21.000M. Al ritmo actual, el cierre de ano se proyecta en $22.200M (106% de la meta)."]
+* [Escenario base con numeros, metodo usado (regresion/tendencia), y nivel de confianza segun R². Ej: "Con R²=0.87, la proyeccion de cierre es COP 18.500.000.000 para el proximo mes, con banda de confianza 80% entre COP 16.000.000.000 y COP 21.000.000.000."]
+* [Comparacion vs presupuesto anual si hay datos. Ej: "Esto representa un 88% del presupuesto anual de COP 21.000.000.000. Al ritmo actual, el cierre de ano se proyecta en COP 22.200.000.000 (106% de la meta)."]
 
 **⚠️ RIESGOS Y OPORTUNIDADES**
-* [2-3 riesgos concretos con impacto estimado en pesos o %. Ej: "RIESGO: El asesor #1 (Zuleta) concentra el 37.3% del valor total. Si este asesor sale de la empresa, se pierden $3.061M en pipeline. Recomiendo plan de retencion inmediato."]
-* [2-3 oportunidades cuantificadas. Ej: "OPORTUNIDAD: Posada tiene un ticket promedio 3x mayor que Gonzalez ($18.3M vs $5.7M). Si Gonzalez mejora su ticket al promedio del equipo, el valor total aumentaria en $420M."]
+* [2-3 riesgos concretos con impacto estimado en pesos o %. Ej: "RIESGO: El asesor #1 (Zuleta) concentra el 37.3% del valor total. Si este asesor sale de la empresa, se pierden COP 3.061.000.000 en pipeline. Recomiendo plan de retencion inmediato."]
+* [2-3 oportunidades cuantificadas. Ej: "OPORTUNIDAD: Posada tiene un ticket promedio 3x mayor que Gonzalez (COP 18.300.000 vs COP 5.700.000). Si Gonzalez mejora su ticket al promedio del equipo, el valor total aumentaria en COP 420.000.000."]
 
 **🎯 DECISIONES GERENCIALES (TOP 3)**
 * [Decision 1 con impacto estimado, responsable sugerido y plazo. Ej: "REDISTRIBUIR CARTERA: Asignar 3 clientes top de Zuleta a Pulgarin y Garces para reducir concentracion. Impacto estimado: reduccion de brecha de 2.2x a 1.5x en 60 dias."]
@@ -248,6 +248,7 @@ TAREA: Realiza un analisis ejecutivo en ESPANOL con el siguiente formato EXACTO.
 
 INSTRUCCIONES:
 - Responde en ESPANOL, lenguaje profesional pero directo
+- Expresa los importes monetarios en pesos colombianos (COP), sin decimales y con puntos como separadores de miles (ej.: COP 18.500.000). Conserva los decimales de porcentajes y ratios cuando aporten precision.
 - Cada punto DEBE incluir minimo 1 dato numerico (pesos, %, unidades, ratios)
 - Nombra asesores, canales, clientes ESPECIFICOS cuando aplique
 - Las Decisiones Gerenciales deben ser ACCIONABLES (quien, que, cuando, impacto esperado)

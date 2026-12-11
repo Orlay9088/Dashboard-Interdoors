@@ -1,4 +1,5 @@
 from dash import html, dcc
+from dash.dash_table.Format import Format, Group, Scheme, Symbol
 from copy import deepcopy
 import pandas as pd
 
@@ -84,6 +85,7 @@ PLOTLY_TEMPLATE = dict(
         paper_bgcolor="#F5F5F0", plot_bgcolor="#FFFFFF",
         font=dict(family="Gilroy, Segoe UI, Arial, sans-serif", color=DARKGRAY, size=12),
         hoverlabel=dict(bgcolor=DARKGRAY, font_color="white", font_size=12),
+        separators=",.",
         xaxis=dict(gridcolor="#e5e7eb", zeroline=False, showline=True, linecolor="#d1d5db",
                    automargin=True, tickfont=dict(size=10)),
         yaxis=dict(gridcolor="#e5e7eb", zeroline=False, showline=True, linecolor="#d1d5db",
@@ -167,20 +169,26 @@ def safe_int(valor):
     except Exception:
         return 0
 
+COP_CURRENCY_FORMAT = Format(
+    precision=0, scheme=Scheme.fixed, group=Group.yes, groups=[3],
+    group_delimiter=".", decimal_delimiter=",",
+    symbol=Symbol.yes, symbol_prefix="COP ",
+)
+
 def fmt_p(valor):
     if pd.isna(valor):
-        return "$ 0"
+        return "COP 0"
     neg = valor < 0
     s = f"{abs(valor):,.0f}".replace(",", ".")
-    return f"-$ {s}" if neg else f"$ {s}"
+    return f"COP -{s}" if neg else f"COP {s}"
 
 def fmt_pm(valor):
     if pd.isna(valor):
-        return "$ 0"
+        return "COP 0"
     neg = valor < 0
     v = round(abs(valor) / 1e6)
     s = f"{v:,}".replace(",", ".")
-    return f"-$ {s}M" if neg else f"$ {s}M"
+    return f"COP -{s}M" if neg else f"COP {s}M"
 
 def apply_filters(data, filters_dict):
     if data.empty:

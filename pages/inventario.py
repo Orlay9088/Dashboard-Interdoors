@@ -35,10 +35,11 @@ def pagina_resumen_stock(data):
     fig_prod.add_trace(go.Bar(x=labels, y=top_prod["Valor"] / 1e6,
         marker_color=BLUE, text=[fmt_pm(v) for v in top_prod["Valor"]],
         textposition="outside", textfont=dict(size=10, color=DARKGRAY),
-        hovertemplate="<b>%{x}</b><br>Valor: %{text}<br>Existencia: %{customdata:,} und<extra></extra>",
-        customdata=top_prod["Existencia"].tolist()))
-    fig_prod.update_layout(**fig_layout("Top 10 Productos por Valor (millones $)", height=380))
+        hovertemplate="<b>%{x}</b><br>Valor: COP %{customdata[0]:,.0f}<br>Existencia: %{customdata[1]:,.0f} und<extra></extra>",
+        customdata=top_prod[["Valor", "Existencia"]].to_numpy()))
+    fig_prod.update_layout(**fig_layout("Top 10 Productos por Valor (millones COP)", height=380))
     fig_prod.update_xaxes(tickangle=-45, tickfont=dict(size=9))
+    fig_prod.update_yaxes(title="Millones COP", tickformat=",.0f")
 
     top_bod = data.groupby("_bodega").agg(
         Valor=("_valor", "sum"), Existencia=("_cantidad", "sum"),
@@ -50,10 +51,11 @@ def pagina_resumen_stock(data):
         orientation="h", marker_color=[GOLD if i == 0 else GREEN for i in range(len(top_bod))],
         text=[fmt_pm(v) for v in top_bod["Valor"]], textposition="outside",
         textfont=dict(size=10, color=DARKGRAY),
-        hovertemplate="<b>%{y}</b><br>Valor: %{text}<br>Productos: %{customdata}<extra></extra>",
-        customdata=top_bod["Productos"].tolist()))
-    fig_bod.update_layout(**fig_layout("Top 10 Bodegas por Valor (millones $)", height=380))
+        hovertemplate="<b>%{y}</b><br>Valor: COP %{customdata[0]:,.0f}<br>Productos: %{customdata[1]}<extra></extra>",
+        customdata=top_bod[["Valor", "Productos"]].to_numpy()))
+    fig_bod.update_layout(**fig_layout("Top 10 Bodegas por Valor (millones COP)", height=380))
     fig_bod.update_yaxes(automargin=True, tickfont=dict(size=10), autorange="reversed")
+    fig_bod.update_xaxes(title="Millones COP", tickformat=",.0f")
 
     children.append(dbc.Row([
         dbc.Col(collapsible_graph("Inventario por producto", fig_prod, open=True), width=12, lg=6),
@@ -122,10 +124,10 @@ def pagina_por_bodega(data):
         orientation="h", marker_color=[GOLD if i == 0 else BLUE for i in range(n_bars)],
         text=[fmt_pm(v) for v in panorama["Valor"].head(n_bars)],
         textposition="outside", textfont=dict(size=10, color=DARKGRAY),
-        hovertemplate="<b>%{y}</b><br>Valor: %{text}<br>Productos: %{customdata}<extra></extra>",
-        customdata=panorama["Productos"].head(n_bars).tolist()))
-    fig_barras.update_layout(**fig_layout(f"Top {n_bars} Bodegas por Valor (millones $)", height=380))
-    fig_barras.update_xaxes(title="$ millones")
+        hovertemplate="<b>%{y}</b><br>Valor: COP %{customdata[0]:,.0f}<br>Productos: %{customdata[1]}<extra></extra>",
+        customdata=panorama[["Valor", "Productos"]].head(n_bars).to_numpy()))
+    fig_barras.update_layout(**fig_layout(f"Top {n_bars} Bodegas por Valor (millones COP)", height=380))
+    fig_barras.update_xaxes(title="Millones COP", tickformat=",.0f")
     fig_barras.update_yaxes(automargin=True, tickfont=dict(size=10), autorange="reversed")
 
     top_refs = data.groupby(["_referencia", "_bodega"]).agg(
@@ -136,9 +138,12 @@ def pagina_por_bodega(data):
     fig_refs = go.Figure()
     fig_refs.add_trace(go.Bar(x=ref_labels, y=top_refs["Valor"] / 1e6,
         marker_color=GREEN, text=[fmt_pm(v) for v in top_refs["Valor"]],
-        textposition="outside", textfont=dict(size=9, color=DARKGRAY)))
-    fig_refs.update_layout(**fig_layout("Top 10 Referencias x Bodega (millones $)", height=380))
+        textposition="outside", textfont=dict(size=9, color=DARKGRAY),
+        customdata=top_refs["Valor"].tolist(),
+        hovertemplate="<b>%{x}</b><br>Valor: COP %{customdata:,.0f}<extra></extra>"))
+    fig_refs.update_layout(**fig_layout("Top 10 Referencias x Bodega (millones COP)", height=380))
     fig_refs.update_xaxes(tickangle=-45, tickfont=dict(size=8))
+    fig_refs.update_yaxes(title="Millones COP", tickformat=",.0f")
 
     children.append(dbc.Row([
         dbc.Col(collapsible_graph("Valor por bodega", fig_barras, open=True), width=12, lg=6),
@@ -211,12 +216,13 @@ def pagina_criticos(data):
         fig_crit = go.Figure()
         fig_crit.add_trace(go.Bar(x=refs_short,
             y=barras_data.values / 1e6,
-            marker_color=RED, text=[f"${v/1e6:.1f}M" for v in barras_data.values],
+            marker_color=RED, text=[fmt_pm(v) for v in barras_data.values],
             textposition="outside", textfont=dict(size=9, color=DARKGRAY),
-            hovertemplate="<b>%{x}</b><br>Valor: $%{y:.1f}M<extra></extra>"))
-        fig_crit.update_layout(**fig_layout("Top 10 Criticos por Valor (millones $)", height=320))
+            customdata=barras_data.values,
+            hovertemplate="<b>%{x}</b><br>Valor: COP %{customdata:,.0f}<extra></extra>"))
+        fig_crit.update_layout(**fig_layout("Top 10 Criticos por Valor (millones COP)", height=320))
         fig_crit.update_xaxes(tickangle=-45, tickfont=dict(size=9))
-        fig_crit.update_yaxes(title="$ millones", automargin=True)
+        fig_crit.update_yaxes(title="Millones COP", tickformat=",.0f", automargin=True)
 
         children.append(dbc.Row([dbc.Col(collapsible_graph("Productos criticos", fig_crit, open=True), width=12)], className="mb-3 g-3"))
 
