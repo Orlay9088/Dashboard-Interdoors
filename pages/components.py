@@ -185,6 +185,8 @@ def fmt_p(valor):
 def fmt_pm(valor):
     if pd.isna(valor):
         return "COP 0"
+    if abs(valor) < 1e6:
+        return fmt_p(valor)
     neg = valor < 0
     v = round(abs(valor) / 1e6)
     s = f"{v:,}".replace(",", ".")
